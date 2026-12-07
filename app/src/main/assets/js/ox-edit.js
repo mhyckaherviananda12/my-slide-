@@ -30,7 +30,7 @@
     });
     return out;
   }
-  var LAYNAME = { 'Title Slide': 'Slide Judul', 'Title and Content': 'Judul dan Konten', 'Section Header': 'Header Bagian', 'Two Content': 'Dua Konten', 'Comparison': 'Perbandingan', 'Title Only': 'Hanya Judul', 'Blank': 'Kosong', 'Content with Caption': 'Konten dengan Keterangan', 'Picture with Caption': 'Gambar dengan Keterangan', 'Title and Vertical Text': 'Judul dan Teks Vertikal', 'Vertical Title and Text': 'Judul Vertikal dan Teks' };
+  var LAYNAME = { 'Title Slide': 'Title Slide', 'Title and Content': 'Title and Content', 'Section Header': 'Section Header', 'Two Content': 'Two Content', 'Comparison': 'Comparison', 'Title Only': 'Title Only', 'Blank': 'Blank', 'Content with Caption': 'Content with Caption', 'Picture with Caption': 'Picture with Caption', 'Title and Vertical Text': 'Title and Vertical Text', 'Vertical Title and Text': 'Vertical Title and Text' };
   function layoutName(n) { return LAYNAME[n] || n; }
   function freePath(pkg, dir, base, ext) { var i = 1; while (pkg.has(dir + '/' + base + i + '.' + ext)) i++; return dir + '/' + base + i + '.' + ext; }
   function nextShapeId(doc) { var m = 1; var l = doc.getElementsByTagNameNS(NS.p, 'cNvPr'); for (var i = 0; i < l.length; i++) m = Math.max(m, +l[i].getAttribute('id') || 0); return m + 1; }
@@ -55,8 +55,8 @@
     kids(tree(ld)).forEach(function (sp) {
       if (sp.localName !== 'sp') return; var ph = X.phOf(sp); if (!ph) return;
       var t = at(ph, 'type', 'obj'); if (t === 'dt' || t === 'ftr' || t === 'sldNum') return;
-      var nm = (t === 'title' || t === 'ctrTitle') ? 'Judul' : t === 'subTitle' ? 'Subjudul' : 'Placeholder Konten';
-      body += '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + nm + ' ' + (id - 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph' + (t !== 'obj' ? ' type="' + t + '"' : '') + (at(ph, 'idx') != null ? ' idx="' + at(ph, 'idx') + '"' : '') + (at(ph, 'sz') ? ' sz="' + at(ph, 'sz') + '"' : '') + '/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID"/></a:p></p:txBody></p:sp>'; id++;
+      var nm = (t === 'title' || t === 'ctrTitle') ? 'Title' : t === 'subTitle' ? 'Subtitle' : 'Content Placeholder';
+      body += '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="' + nm + ' ' + (id - 1) + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph' + (t !== 'obj' ? ' type="' + t + '"' : '') + (at(ph, 'idx') != null ? ' idx="' + at(ph, 'idx') + '"' : '') + (at(ph, 'sz') ? ' sz="' + at(ph, 'sz') + '"' : '') + '/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>'; id++;
     });
     mkSlideXmlHolder.xml = mkSlideXml(body);
     var path = freePath(pkg, 'ppt/slides', 'slide', 'xml');
@@ -93,7 +93,7 @@
     kids(tree(ld), 'sp').forEach(function (sp) {
       var ph = X.phOf(sp); if (!ph) return; var ty = at(ph, 'type', 'obj'); if (/^(dt|ftr|sldNum)$/.test(ty)) return;
       if (have[at(ph, 'idx', ty)]) return;
-      var id = nextShapeId(sd), el = C.fromXml(sd, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Placeholder ' + id + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph' + (ty !== 'obj' ? ' type="' + ty + '"' : '') + (at(ph, 'idx') != null ? ' idx="' + at(ph, 'idx') + '"' : '') + '/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID"/></a:p></p:txBody></p:sp>');
+      var id = nextShapeId(sd), el = C.fromXml(sd, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Placeholder ' + id + '"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph' + (ty !== 'obj' ? ' type="' + ty + '"' : '') + (at(ph, 'idx') != null ? ' idx="' + at(ph, 'idx') + '"' : '') + '/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp>');
       t.appendChild(el);
     });
     pkg.touch(sd);
@@ -134,33 +134,33 @@
   }
   function addTextBox(pkg, slidePath, x, y, cx, cy, text) {
     var d = pkg.xml(slidePath), id = nextShapeId(d);
-    return addNode(pkg, slidePath, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Kotak Teks ' + id + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" rtlCol="0"><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p>' + (text ? '<a:r><a:rPr lang="id-ID" sz="1800"/><a:t>' + esc(text) + '</a:t></a:r>' : '<a:endParaRPr lang="id-ID" sz="1800"/>') + '</a:p></p:txBody></p:sp>');
+    return addNode(pkg, slidePath, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="TextBox ' + id + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" rtlCol="0"><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p>' + (text ? '<a:r><a:rPr lang="en-US" sz="1800"/><a:t>' + esc(text) + '</a:t></a:r>' : '<a:endParaRPr lang="en-US" sz="1800"/>') + '</a:p></p:txBody></p:sp>');
   }
   function addShape(pkg, slidePath, prst, x, y, cx, cy) {
     var d = pkg.xml(slidePath), id = nextShapeId(d), line = /^(line|straightConnector1|bentConnector3|curvedConnector3)$/.test(prst);
     if (line) {
       var tail = '';
-      return addNode(pkg, slidePath, '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="' + id + '" name="Garis ' + id + '"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="' + (prst === 'line' ? 'line' : prst) + '"><a:avLst/></a:prstGeom></p:spPr><p:style><a:lnRef idx="1"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="0"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></p:style></p:cxnSp>');
+      return addNode(pkg, slidePath, '<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="' + id + '" name="Line ' + id + '"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="' + (prst === 'line' ? 'line' : prst) + '"><a:avLst/></a:prstGeom></p:spPr><p:style><a:lnRef idx="1"><a:schemeClr val="accent1"/></a:lnRef><a:fillRef idx="0"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="tx1"/></a:fontRef></p:style></p:cxnSp>');
     }
-    return addNode(pkg, slidePath, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Bentuk ' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="' + prst + '"><a:avLst/></a:prstGeom></p:spPr><p:style><a:lnRef idx="2"><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></p:style><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:endParaRPr lang="id-ID" sz="1800"/></a:p></p:txBody></p:sp>');
+    return addNode(pkg, slidePath, '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Shape ' + id + '"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="' + prst + '"><a:avLst/></a:prstGeom></p:spPr><p:style><a:lnRef idx="2"><a:schemeClr val="accent1"><a:shade val="50000"/></a:schemeClr></a:lnRef><a:fillRef idx="1"><a:schemeClr val="accent1"/></a:fillRef><a:effectRef idx="0"><a:schemeClr val="accent1"/></a:effectRef><a:fontRef idx="minor"><a:schemeClr val="lt1"/></a:fontRef></p:style><p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:pPr algn="ctr"/><a:endParaRPr lang="en-US" sz="1800"/></a:p></p:txBody></p:sp>');
   }
   var IMIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', bmp: 'image/bmp', webp: 'image/webp' };
   function addPicture(pkg, slidePath, bytes, ext, cx, cy, x, y) {
     ext = (ext || 'png').toLowerCase(); if (ext === 'jpeg') ext = 'jpg';
     var mp = freePath(pkg, 'ppt/media', 'image', ext); pkg.zip.file(mp, bytes); pkg.ensureDefault(ext, IMIME[ext] || 'image/png');
     var rid = pkg.addRel(slidePath, 'image', mp), d = pkg.xml(slidePath), id = nextShapeId(d);
-    var el = addNode(pkg, slidePath, '<p:pic><p:nvPicPr><p:cNvPr id="' + id + '" name="Gambar ' + id + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>');
+    var el = addNode(pkg, slidePath, '<p:pic><p:nvPicPr><p:cNvPr id="' + id + '" name="Picture ' + id + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>');
     return el;
   }
   function addTable(pkg, slidePath, rows, cols, x, y, cx, cy) {
     var d = pkg.xml(slidePath), id = nextShapeId(d), cw = Math.round(cx / cols), rh = Math.round(cy / rows), grid = '', trs = '';
     for (var c = 0; c < cols; c++) grid += '<a:gridCol w="' + cw + '"/>';
-    for (var r = 0; r < rows; r++) { trs += '<a:tr h="' + rh + '">'; for (c = 0; c < cols; c++) trs += '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID" sz="1800"/></a:p></a:txBody><a:tcPr/></a:tc>'; trs += '</a:tr>'; }
-    return addNode(pkg, slidePath, '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="' + id + '" name="Tabel ' + id + '"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + (cw * cols) + '" cy="' + (rh * rows) + '"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}</a:tableStyleId></a:tblPr><a:tblGrid>' + grid + '</a:tblGrid>' + trs + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
+    for (var r = 0; r < rows; r++) { trs += '<a:tr h="' + rh + '">'; for (c = 0; c < cols; c++) trs += '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" sz="1800"/></a:p></a:txBody><a:tcPr/></a:tc>'; trs += '</a:tr>'; }
+    return addNode(pkg, slidePath, '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="' + id + '" name="Table ' + id + '"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + (cw * cols) + '" cy="' + (rh * rows) + '"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}</a:tableStyleId></a:tblPr><a:tblGrid>' + grid + '</a:tblGrid>' + trs + '</a:tbl></a:graphicData></a:graphic></p:graphicFrame>');
   }
   function tableOp(pkg, tbl, op, r, c) {
     var d = tbl.ownerDocument, grid = kid(tbl, 'tblGrid'), trs = kids(tbl, 'tr'), cols = kids(grid, 'gridCol');
-    function newTc() { return C.fromXml(d, '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID" sz="1800"/></a:p></a:txBody><a:tcPr/></a:tc>'); }
+    function newTc() { return C.fromXml(d, '<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US" sz="1800"/></a:p></a:txBody><a:tcPr/></a:tc>'); }
     if (op === 'addRow') { var src = trs[r], nr = src.cloneNode(true); kids(nr, 'tc').forEach(function (tc) { var n = newTc(); tc.parentNode.replaceChild(n, tc); }); src.parentNode.insertBefore(nr, src.nextSibling); }
     else if (op === 'delRow' && trs.length > 1) tbl.removeChild(trs[r]);
     else if (op === 'addCol') { var gc = cols[c].cloneNode(true); grid.insertBefore(gc, cols[c].nextSibling); trs.forEach(function (tr) { var tcs = kids(tr, 'tc'); tr.insertBefore(newTc(), tcs[c].nextSibling); }); }
@@ -210,7 +210,7 @@
   function rPrOf(run, create) {
     var d = run.ownerDocument;
     if (run.localName === 'endParaRPr') return run;
-    var r = kid(run, 'rPr'); if (!r && create) { r = C.fromXml(d, '<a:rPr lang="id-ID"/>'); run.insertBefore(r, run.firstChild); } return r;
+    var r = kid(run, 'rPr'); if (!r && create) { r = C.fromXml(d, '<a:rPr lang="en-US"/>'); run.insertBefore(r, run.firstChild); } return r;
   }
   function fmtRun(run, o) {
     var rp = rPrOf(run, true), d = run.ownerDocument;
@@ -248,7 +248,7 @@
   function paragraphsOf(sp) { var tb = kid(sp, 'txBody') || (sp.localName === 'tc' ? sp : null); return tb ? kids(tb, 'p') : []; }
   // terapkan ke seluruh bentuk, atau ke daftar run bila ada pilihan teks
   function formatShape(pkg, sp, o, para) {
-    paragraphsOf(sp).forEach(function (p) { if (para) fmtPara(p, para); if (o) { kids(p).forEach(function (r) { if (r.localName === 'r' || r.localName === 'fld' || r.localName === 'endParaRPr') fmtRun(r, o); }); if (!kid(p, 'endParaRPr') && o.sz != null) { var e = C.fromXml(p.ownerDocument, '<a:endParaRPr lang="id-ID"/>'); p.appendChild(e); fmtRun(e, o); } } });
+    paragraphsOf(sp).forEach(function (p) { if (para) fmtPara(p, para); if (o) { kids(p).forEach(function (r) { if (r.localName === 'r' || r.localName === 'fld' || r.localName === 'endParaRPr') fmtRun(r, o); }); if (!kid(p, 'endParaRPr') && o.sz != null) { var e = C.fromXml(p.ownerDocument, '<a:endParaRPr lang="en-US"/>'); p.appendChild(e); fmtRun(e, o); } } });
     pkg.touch(sp);
   }
   // pisahkan run pada batas pilihan; kembalikan run yang tercakup
@@ -339,8 +339,8 @@
     var mr = pkg.relOfType('ppt/presentation.xml', 'slideMaster')[0], th = pkg.relOfType(mr.target, 'theme')[0];
     pkg.addPart(thPath, C.ser(pkg.xml(th.target)), 'application/vnd.openxmlformats-officedocument.theme+xml');
     var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:notesMaster ' + NSD + '><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>' + GRP +
-      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Gambar Slide 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="1143000"/><a:ext cx="5486400" cy="3086100"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:prstClr val="black"/></a:solidFill></a:ln></p:spPr></p:sp>' +
-      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Placeholder Catatan 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" sz="quarter" idx="3"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/><a:p><a:pPr lvl="0"/><a:r><a:rPr lang="id-ID"/><a:t>Klik untuk mengedit gaya teks master</a:t></a:r></a:p></p:txBody></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg" idx="2"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="1143000"/><a:ext cx="5486400" cy="3086100"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:prstClr val="black"/></a:solidFill></a:ln></p:spPr></p:sp>' +
+      '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" sz="quarter" idx="3"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="685800" y="4400550"/><a:ext cx="5486400" cy="3600450"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr vert="horz" lIns="91440" tIns="45720" rIns="91440" bIns="45720" rtlCol="0"/><a:lstStyle/><a:p><a:pPr lvl="0"/><a:r><a:rPr lang="en-US"/><a:t>Click to edit Master text styles</a:t></a:r></a:p></p:txBody></p:sp>' +
       '</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:notesStyle><a:lvl1pPr marL="0" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1"><a:defRPr sz="1200" kern="1200"><a:solidFill><a:schemeClr val="tx1"/></a:solidFill><a:latin typeface="+mn-lt"/><a:ea typeface="+mn-ea"/><a:cs typeface="+mn-cs"/></a:defRPr></a:lvl1pPr></p:notesStyle></p:notesMaster>';
     pkg.addPart(path, xml, CT + 'notesMaster+xml'); pkg.addRel(path, 'theme', thPath);
     var rid = pkg.addRel('ppt/presentation.xml', 'notesMaster', path);
@@ -361,14 +361,14 @@
       if (!text) return;
       var nm = ensureNotesMaster(pkg), path = freePath(pkg, 'ppt/notesSlides', 'notesSlide', 'xml');
       var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:notes ' + NSD + '><p:cSld><p:spTree>' + GRP +
-        '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Gambar Slide 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>' +
-        '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Placeholder Catatan 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
+        '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp>' +
+        '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>';
       pkg.addPart(path, xml, CT + 'notesSlide+xml'); pkg.addRel(path, 'notesMaster', nm); pkg.addRel(path, 'slide', slidePath); pkg.addRel(slidePath, 'notesSlide', path);
       sp = notesSp(pkg, slidePath);
     }
     var tb = kid(sp, 'txBody'), d = tb.ownerDocument;
     kids(tb, 'p').forEach(function (p) { tb.removeChild(p); });
-    String(text).split('\n').forEach(function (line) { tb.appendChild(C.fromXml(d, line ? '<a:p><a:r><a:rPr lang="id-ID"/><a:t>' + esc(line) + '</a:t></a:r></a:p>' : '<a:p><a:endParaRPr lang="id-ID"/></a:p>')); });
+    String(text).split('\n').forEach(function (line) { tb.appendChild(C.fromXml(d, line ? '<a:p><a:r><a:rPr lang="en-US"/><a:t>' + esc(line) + '</a:t></a:r></a:p>' : '<a:p><a:endParaRPr lang="en-US"/></a:p>')); });
     pkg.touch(tb);
   }
 
@@ -401,11 +401,11 @@
   // ---------- tema, ukuran slide ----------
   var SCHEMES = {
     'Office': ['44546A', 'E7E6E6', '4472C4', 'ED7D31', 'A5A5A5', 'FFC000', '5B9BD5', '70AD47'],
-    'Biru': ['17406D', 'DBEFF9', '0F6FC6', '009DD9', '0BD0D9', '10CF9B', '7CCA62', 'A5C249'],
-    'Hijau': ['455F51', 'E3DED1', '549E39', '8AB833', 'C0CF3A', '029676', '4AB5C4', '0989B1'],
-    'Merah': ['505046', 'EEECE1', 'E84C22', 'FFBD47', 'B64926', 'FF8427', 'CC9900', 'B22600'],
-    'Ungu': ['632E62', 'E4DEEB', '92278F', '9B57D3', '755DD9', '665EB8', '45A5ED', '5982DB'],
-    'Gelap': ['2F2F2F', 'DDDDDD', '1C9FE2', 'F46E3A', '8CC63F', 'FDB913', 'A44CC0', 'E91E63']
+    'Blue': ['17406D', 'DBEFF9', '0F6FC6', '009DD9', '0BD0D9', '10CF9B', '7CCA62', 'A5C249'],
+    'Green': ['455F51', 'E3DED1', '549E39', '8AB833', 'C0CF3A', '029676', '4AB5C4', '0989B1'],
+    'Red': ['505046', 'EEECE1', 'E84C22', 'FFBD47', 'B64926', 'FF8427', 'CC9900', 'B22600'],
+    'Purple': ['632E62', 'E4DEEB', '92278F', '9B57D3', '755DD9', '665EB8', '45A5ED', '5982DB'],
+    'Dark': ['2F2F2F', 'DDDDDD', '1C9FE2', 'F46E3A', '8CC63F', 'FDB913', 'A44CC0', 'E91E63']
   };
   function setThemeColors(pkg, name) {
     var s = SCHEMES[name]; if (!s) return;

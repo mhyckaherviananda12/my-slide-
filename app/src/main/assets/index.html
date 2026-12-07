@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -15,24 +15,24 @@
   <section id="home" class="view">
     <nav class="rail" id="rail">
       <div class="brand"><span class="logo" id="logoMark"></span><b>My Slide</b></div>
-      <button data-go="home" class="on"><i data-ic="home"></i><span>Beranda</span></button>
-      <button data-go="new"><i data-ic="plus"></i><span>Baru</span></button>
-      <button data-go="open"><i data-ic="folder"></i><span>Buka</span></button>
+      <button data-go="home" class="on"><i data-ic="home"></i><span>Home</span></button>
+      <button data-go="new"><i data-ic="plus"></i><span>New</span></button>
+      <button data-go="open"><i data-ic="folder"></i><span>Open</span></button>
       <span class="grow"></span>
-      <button data-go="about"><i data-ic="info"></i><span>Tentang</span></button>
+      <button data-go="about"><i data-ic="info"></i><span>About</span></button>
     </nav>
     <main class="homemain">
-      <h1 id="greet">Selamat datang</h1>
-      <h2>Baru</h2>
+      <h1 id="greet">Welcome</h1>
+      <h2>New</h2>
       <div class="tpls" id="tpls"></div>
       <div class="filebar">
-        <div class="tabs" id="homeTabs"><button data-t="recent" class="on">Terbaru</button><button data-t="fav">Favorit</button></div>
-        <label class="search"><i data-ic="search"></i><input id="homeSearch" placeholder="Cari berkas" autocomplete="off"></label>
+        <div class="tabs" id="homeTabs"><button data-t="recent" class="on">Recent</button><button data-t="fav">Favorites</button></div>
+        <label class="search"><i data-ic="search"></i><input id="homeSearch" placeholder="Search files" autocomplete="off"></label>
       </div>
       <div class="files">
-        <div class="frow head"><span class="fname">Nama</span><span class="fdate">Tanggal diubah</span><span class="fact"></span></div>
+        <div class="frow head"><span class="fname">Name</span><span class="fdate">Date modified</span><span class="fact"></span></div>
         <div id="fileList"></div>
-        <div id="fileEmpty" class="empty" hidden>Belum ada berkas. Pilih salah satu templat di atas atau tekan Buka untuk memilih berkas .pptx dari perangkat.</div>
+        <div id="fileEmpty" class="empty" hidden>No files yet. Pick a template above or tap Open to choose a .pptx file from your device.</div>
       </div>
     </main>
   </section>
@@ -40,15 +40,15 @@
   <!-- Penyunting -->
   <section id="editor" class="view" hidden>
     <header class="titlebar">
-      <button class="tb" id="btnBack" title="Kembali ke beranda"><i data-ic="home"></i></button>
-      <label class="auto" title="Simpan otomatis ke perangkat ini"><span>Simpan Otomatis</span><input type="checkbox" id="autoSave" checked><i class="sw"></i></label>
-      <button class="tb" id="btnSave" title="Simpan sebagai berkas .pptx"><i data-ic="save"></i></button>
-      <button class="tb" id="btnUndo" title="Urungkan"><i data-ic="undo"></i></button>
-      <button class="tb" id="btnRedo" title="Ulangi"><i data-ic="redo"></i></button>
-      <button class="tb" id="btnPresent" title="Tayangkan dari slide ini"><i data-ic="present"></i></button>
-      <div class="doctitle"><input id="docName" spellcheck="false" aria-label="Nama berkas"><span class="sfx"> - My Slide</span></div>
-      <label class="search sm"><i data-ic="search"></i><input id="findBox" placeholder="Cari" autocomplete="off"></label>
-      <button class="pill" id="btnShare"><i data-ic="share"></i><span>Bagikan</span></button>
+      <button class="tb" id="btnBack" title="Back to Home"><i data-ic="home"></i></button>
+      <label class="auto" title="AutoSave to this device"><span>AutoSave</span><input type="checkbox" id="autoSave" checked><i class="sw"></i></label>
+      <button class="tb" id="btnSave" title="Save as .pptx file"><i data-ic="save"></i></button>
+      <button class="tb" id="btnUndo" title="Undo"><i data-ic="undo"></i></button>
+      <button class="tb" id="btnRedo" title="Redo"><i data-ic="redo"></i></button>
+      <button class="tb" id="btnPresent" title="Slide Show from current slide"><i data-ic="present"></i></button>
+      <div class="doctitle"><input id="docName" spellcheck="false" aria-label="File name"><span class="sfx"> - My Slide</span></div>
+      <label class="search sm"><i data-ic="search"></i><input id="findBox" placeholder="Search" autocomplete="off"></label>
+      <button class="pill" id="btnShare"><i data-ic="share"></i><span>Share</span></button>
     </header>
     <div class="tabrow" id="tabRow"></div>
     <div class="ribbon" id="ribbon"></div>
@@ -58,30 +58,30 @@
         <div class="stagescroll" id="stageScroll">
           <div class="stagebox" id="stageBox"><div class="stage" id="stage"></div><div class="sel" id="selLayer"></div></div>
         </div>
-        <div class="notes" id="notesPane"><div class="nresize" id="nresize"></div><textarea id="notesText" placeholder="Klik untuk menambahkan catatan"></textarea></div>
+        <div class="notes" id="notesPane"><div class="nresize" id="nresize"></div><textarea id="notesText" placeholder="Click to add notes"></textarea></div>
         <div class="sorter" id="sorter" hidden></div>
       </div>
     </div>
     <footer class="status" id="status">
-      <span id="stSlide">Slide 1 dari 1</span>
+      <span id="stSlide">Slide 1 of 1</span>
       <span class="sep"></span>
-      <button class="st" id="stThumbs" title="Panel slide"><i data-ic="panel"></i></button>
-      <button class="st" id="stNotes" title="Catatan"><i data-ic="notes"></i><span>Catatan</span></button>
+      <button class="st" id="stThumbs" title="Slide Panel"><i data-ic="panel"></i></button>
+      <button class="st" id="stNotes" title="Notes"><i data-ic="notes"></i><span>Notes</span></button>
       <span class="grow"></span>
       <button class="st view on" data-view="normal" title="Normal"><i data-ic="normal"></i></button>
-      <button class="st view" data-view="sorter" title="Pengurut slide"><i data-ic="grid"></i></button>
-      <button class="st view" data-view="present" title="Tayangan slide"><i data-ic="present"></i></button>
-      <span class="zoom"><button class="st" id="zOut">−</button><input type="range" id="zRange" min="20" max="300" value="100"><button class="st" id="zIn">+</button><b id="zVal">100%</b><button class="st" id="zFit" title="Sesuaikan dengan jendela"><i data-ic="fit"></i></button></span>
+      <button class="st view" data-view="sorter" title="Slide Sorter"><i data-ic="grid"></i></button>
+      <button class="st view" data-view="present" title="Slide Show"><i data-ic="present"></i></button>
+      <span class="zoom"><button class="st" id="zOut">−</button><input type="range" id="zRange" min="20" max="300" value="100"><button class="st" id="zIn">+</button><b id="zVal">100%</b><button class="st" id="zFit" title="Fit slide to current window"><i data-ic="fit"></i></button></span>
     </footer>
   </section>
 
   <!-- Layar tayangan -->
-  <section id="show" hidden><div id="showStage"></div><div id="showHud"><button id="showPrev">‹</button><span id="showNum"></span><button id="showNext">›</button><button id="showEnd">Selesai</button></div></section>
+  <section id="show" hidden><div id="showStage"></div><div id="showHud"><button id="showPrev">‹</button><span id="showNum"></span><button id="showNext">›</button><button id="showEnd">Done</button></div></section>
 
   <div id="pop" class="pop" hidden></div>
   <div id="modal" class="modalback" hidden><div class="modal" id="modalBox"></div></div>
   <div id="ctx" class="ctxbar" hidden></div>
-  <div id="busy" class="busy" hidden><div class="spin"></div><span id="busyText">Memuat…</span></div>
+  <div id="busy" class="busy" hidden><div class="spin"></div><span id="busyText">Loading…</span></div>
 </div>
 <script src="js/bridge.js"></script>
 <script src="js/diag.js"></script>
@@ -92,10 +92,13 @@
 <script src="js/ox-render.js"></script>
 <script src="js/ox-table.js"></script>
 <script src="js/ox-edit.js"></script>
+<script src="js/ox-fx.js"></script>
 <script src="js/ui-base.js"></script>
 <script src="js/ui-edit.js"></script>
 <script src="js/ui-ribbon.js"></script>
+<script src="js/fx.js"></script>
 <script src="js/ui-show.js"></script>
+<script src="js/ui-fx.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

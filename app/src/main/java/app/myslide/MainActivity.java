@@ -234,7 +234,7 @@ public class MainActivity extends Activity {
     }
 
     private String nameOf(Uri u) {
-        String name = "berkas";
+        String name = "file";
         try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 String n = c.getString(0);
@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
             long total = 0;
             while ((n = in.read(buf)) > 0) {
                 total += n;
-                if (total > MAX_FILE) throw new IOException("berkas terlalu besar");
+                if (total > MAX_FILE) throw new IOException("file too large");
                 bo.write(buf, 0, n);
             }
             JSONObject o = new JSONObject();
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
             o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
             return o.toString();
         } catch (Exception e) {
-            ui.post(() -> toast("Gagal membaca berkas"));
+            ui.post(() -> toast("Could not read the file"));
             return null;
         }
     }
@@ -311,7 +311,7 @@ public class MainActivity extends Activity {
                 final boolean fin = ok;
                 final String nm = JSONObject.quote(nameOf(u));
                 ui.post(() -> {
-                    toast(fin ? "Tersimpan" : "Gagal menyimpan");
+                    toast(fin ? "Saved" : "Could not save");
                     callJs("window.onAndroidSave && window.onAndroidSave(" + fin + "," + nm + ")");
                 });
             });
@@ -332,7 +332,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            toast("Tidak ada aplikasi untuk membuka tautan");
+            toast("No app can open this link");
         }
     }
 
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
                 String[] types = (mimeCsv == null || mimeCsv.isEmpty() ? "*/*" : mimeCsv).split(",");
                 i.setType(types.length == 1 ? types[0].trim() : "*/*");
                 if (types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
-                try { startActivityForResult(i, REQ_OPEN); } catch (ActivityNotFoundException e) { MainActivity.this.toast("Pengelola berkas tidak ada"); }
+                try { startActivityForResult(i, REQ_OPEN); } catch (ActivityNotFoundException e) { MainActivity.this.toast("No file manager found"); }
             });
         }
 
@@ -392,7 +392,7 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
                 i.putExtra(Intent.EXTRA_TITLE, name);
-                try { startActivityForResult(i, REQ_SAVE); } catch (ActivityNotFoundException e) { MainActivity.this.toast("Pengelola berkas tidak ada"); }
+                try { startActivityForResult(i, REQ_SAVE); } catch (ActivityNotFoundException e) { MainActivity.this.toast("No file manager found"); }
             });
         }
 
@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_SUBJECT, subject);
                 i.putExtra(Intent.EXTRA_TEXT, text);
-                try { startActivity(Intent.createChooser(i, "Bagikan")); } catch (Exception ignored) { }
+                try { startActivity(Intent.createChooser(i, "Share")); } catch (Exception ignored) { }
             });
         }
 

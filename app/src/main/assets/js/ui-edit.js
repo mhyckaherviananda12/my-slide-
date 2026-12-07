@@ -3,7 +3,7 @@
   'use strict';
   var U = g.UI, $ = U.$, C = g.OXC, X = g.OX, E = g.OXE, kid = C.kid, kids = C.kids, at = C.at, atn = C.atn;
   var PXE = 9525;
-  var S = { pkg: null, name: 'Presentasi1', id: null, cur: 0, sel: [], editing: null, undo: [], redo: [], curSnap: null, zoom: 0, fit: true, view: 'normal', fav: false, clip: null, dirty: false, r: null, els: null, savedSel: null, notesOn: true };
+  var S = { pkg: null, name: 'Presentation1', id: null, cur: 0, sel: [], editing: null, undo: [], redo: [], curSnap: null, zoom: 0, fit: true, view: 'normal', fav: false, clip: null, dirty: false, r: null, els: null, savedSel: null, notesOn: true };
   var App = { S: S };
   g.App = App;
   var listeners = {};
@@ -20,7 +20,7 @@
   // ---------- membuka dokumen ----------
   App.openPackage = function (pkg, name, id, fav) {
     closeEditing(true);
-    S.pkg = pkg; S.name = (name || 'Presentasi1').replace(/\.(pptx|ppt|potx)$/i, ''); S.id = id || U.uid(); S.fav = !!fav; S.cur = 0; S.sel = []; S.undo = []; S.redo = []; S.dirty = false;
+    S.pkg = pkg; S.name = (name || 'Presentation1').replace(/\.(pptx|ppt|potx)$/i, ''); S.id = id || U.uid(); S.fav = !!fav; S.cur = 0; S.sel = []; S.undo = []; S.redo = []; S.dirty = false;
     S.curSnap = E.snapshot(pkg); S.view = 'normal';
     $('docName').value = S.name; $('home').hidden = true; $('editor').hidden = false;
     setView('normal'); App.rebuildThumbs(); App.showSlide(0, true); App.fitStage(); emit('doc'); requestAnimationFrame(function () { App.fitStage(); setTimeout(function () { if (S.fit) App.fitStage(); }, 120); });
@@ -57,11 +57,11 @@
   };
   App.exportFile = function () {
     if (S.editing) commitEdit();
-    U.busy(true, 'Menyiapkan berkas…');
+    U.busy(true, 'Preparing file…');
     return E.exportBytes(S.pkg).then(function (bytes) {
       U.busy(false);
-      return Native.saveFile(S.name + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', bytes).then(function (r) { if (r) U.toast('Tersimpan ' + (typeof r === 'string' ? r : S.name + '.pptx')); return r; });
-    }).catch(function (e) { U.busy(false); U.toast('Gagal menyimpan: ' + e.message); });
+      return Native.saveFile(S.name + '.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', bytes).then(function (r) { if (r) U.toast('Saved ' + (typeof r === 'string' ? r : S.name + '.pptx')); return r; });
+    }).catch(function (e) { U.busy(false); U.toast('Could not save: ' + e.message); });
   };
 
   // ---------- panggung ----------
@@ -97,7 +97,7 @@
     var ch = i !== S.cur || force; S.cur = i; if (ch) S.sel = [];
     renderNow(); markThumb(); updStatus(); loadNotes(); emit('slide');
   };
-  function updStatus() { $('stSlide').textContent = 'Slide ' + (S.cur + 1) + ' dari ' + paths().length; }
+  function updStatus() { $('stSlide').textContent = 'Slide ' + (S.cur + 1) + ' of ' + paths().length; }
 
   // ---------- thumbnail ----------
   function drawPreview(pv, path, w, slideNo) {
@@ -205,8 +205,8 @@
   function showCtx() {
     var c = $('ctx'); if (!S.sel.length || S.editing || S.drag) { c.hidden = true; return; }
     var bb = selBounds(S.sel), r = $('stageBox').getBoundingClientRect(), z = S.zoom;
-    var items = [['Salin', 'copy', App.copy], ['Duplikat', 'dup', App.duplicate], ['Hapus', 'trash', App.del]];
-    if (canEditText(S.sel[0])) items.unshift(['Teks', 'textbox', function () { enterEdit(S.sel[0]); }]);
+    var items = [['Copy', 'copy', App.copy], ['Duplicate', 'dup', App.duplicate], ['Delete', 'trash', App.del]];
+    if (canEditText(S.sel[0])) items.unshift(['Text', 'textbox', function () { enterEdit(S.sel[0]); }]);
     c.innerHTML = ''; items.forEach(function (it) { var b = U.el('button', null, U.ic(it[1]), { title: it[0] }); b.onpointerdown = function (e) { e.preventDefault(); }; b.onclick = function () { it[2](); }; c.appendChild(b); }); U.paintIcons(c);
     c.hidden = false; var cw = c.offsetWidth, ch = c.offsetHeight;
     var x = r.left + (bb.x + bb.w / 2) * z - cw / 2, y = r.top + bb.y * z - ch - 34;
@@ -300,7 +300,7 @@
   function ensureTx(n) {
     if (n.localName !== 'sp') return;
     if (kid(n, 'txBody')) return;
-    n.appendChild(C.fromXml(n.ownerDocument, '<p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="id-ID"/></a:p></p:txBody>')); S.pkg.touch(n);
+    n.appendChild(C.fromXml(n.ownerDocument, '<p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody>')); S.pkg.touch(n);
   }
   function enterEdit(n, ev) {
     if (S.editing) commitEdit();
@@ -458,7 +458,7 @@
       if (nb) { nb.contentEditable = 'true'; S.editing = ed; nb.focus({ preventScroll: true }); try { writeSel(nb, keep); } catch (x) { } drawSel(); }
       App.refreshThumb(); emit('fmt'); return;
     }
-    if (!S.sel.length) { U.toast('Pilih teks atau objek terlebih dahulu'); return; }
+    if (!S.sel.length) { U.toast('Select text or an object first'); return; }
     App.mutate(function () {
       S.sel.forEach(function (n) {
         if (n.localName === 'graphicFrame') { n.getElementsByTagNameNS(C.NSMAP.a, 'tc').length && Array.prototype.forEach.call(n.getElementsByTagNameNS(C.NSMAP.a, 'tc'), function (tc) { E.formatShape(S.pkg, tc, runProps, paraProps); }); }
@@ -486,9 +486,9 @@
   App.del = function () {
     if (S.editing) return; if (!S.sel.length) return; var n = S.sel.slice();
     App.mutate(function () { n.forEach(function (x) { E.removeNode(S.pkg, x); }); }); S.sel = []; renderNow(); App.refreshThumb(); emit('sel');
-    U.toast(n.length > 1 ? n.length + ' objek dihapus' : 'Objek dihapus', 'Urungkan', App.undo);
+    U.toast(n.length > 1 ? n.length + ' objects deleted' : 'Object deleted', 'Undo', App.undo);
   };
-  App.copy = function () { if (!S.sel.length) return; S.clip = { xml: S.sel.map(function (n) { return C.ser(n); }), src: curPath() }; U.toast('Disalin'); };
+  App.copy = function () { if (!S.sel.length) return; S.clip = { xml: S.sel.map(function (n) { return C.ser(n); }), src: curPath() }; U.toast('Copied'); };
   App.cut = function () { if (!S.sel.length) return; App.copy(); App.del(); };
   App.pasteXml = function (xmls, srcPath, off) {
     var created = [];
@@ -505,7 +505,7 @@
     });
     renderNow(); App.select(created.filter(function (n) { return S.els.has(n); })); App.refreshThumb();
   };
-  App.paste = function () { if (!S.clip) { U.toast('Belum ada yang disalin'); return; } App.pasteXml(S.clip.xml, S.clip.src, S.clip.src === curPath() ? 228600 : 0); };
+  App.paste = function () { if (!S.clip) { U.toast('Nothing has been copied yet'); return; } App.pasteXml(S.clip.xml, S.clip.src, S.clip.src === curPath() ? 228600 : 0); };
   App.duplicate = function () {
     if (!S.sel.length) return; var made = [];
     App.mutate(function () { S.sel.forEach(function (n) { made.push(E.duplicateNode(S.pkg, n, 228600, 228600)); }); }); renderNow(); App.select(made); App.refreshThumb();
@@ -535,8 +535,8 @@
   };
   App.dupSlide = function () { App.mutate(function () { E.duplicateSlide(S.pkg, S.cur); }); App.rebuildThumbs(); App.showSlide(S.cur + 1, true); };
   App.delSlide = function () {
-    if (paths().length < 2) { U.toast('Presentasi harus memiliki minimal satu slide'); return; }
-    var i = S.cur; App.mutate(function () { E.deleteSlide(S.pkg, i); }); App.rebuildThumbs(); App.showSlide(Math.min(i, paths().length - 1), true); U.toast('Slide dihapus', 'Urungkan', App.undo);
+    if (paths().length < 2) { U.toast('A presentation must have at least one slide'); return; }
+    var i = S.cur; App.mutate(function () { E.deleteSlide(S.pkg, i); }); App.rebuildThumbs(); App.showSlide(Math.min(i, paths().length - 1), true); U.toast('Slide deleted', 'Undo', App.undo);
   };
 
   // ---------- tampilan ----------
@@ -564,8 +564,8 @@
   $('btnUndo').onclick = App.undo; $('btnRedo').onclick = App.redo; $('btnSave').onclick = App.exportFile;
   $('btnBack').onclick = function () { App.closeDoc(); };
   $('btnPresent').onclick = function () { App.present(S.cur); };
-  $('autoSave').onchange = function () { if (this.checked) { S.dirty = true; scheduleSave(); U.toast('Simpan otomatis aktif'); } else U.toast('Simpan otomatis mati. Perubahan tidak disimpan ke perangkat sampai kamu menekan Simpan.'); };
-  $('docName').oninput = function () { S.name = this.value.trim() || 'Presentasi1'; S.dirty = true; scheduleSave(); };
+  $('autoSave').onchange = function () { if (this.checked) { S.dirty = true; scheduleSave(); U.toast('AutoSave is on'); } else U.toast('AutoSave is off. Changes are not saved to your device until you tap Save.'); };
+  $('docName').oninput = function () { S.name = this.value.trim() || 'Presentation1'; S.dirty = true; scheduleSave(); };
   $('docName').onkeydown = function (e) { if (e.key === 'Enter') this.blur(); };
   window.onAndroidPause = function () { if (S.editing) commitEdit(); App.saveNow(); };
   addEventListener('pagehide', function () { App.saveNow(); });
@@ -578,8 +578,8 @@
       finds = { q: q, list: [], i: -1 };
       paths().forEach(function (p, si) { var d = S.pkg.xml(p); Array.prototype.forEach.call(d.getElementsByTagNameNS(C.NSMAP.p, 'sp'), function (sp) { var tb = kid(sp, 'txBody'); if (tb && kids(tb, 'p').map(X.textOf).join('\n').toLowerCase().indexOf(q) >= 0) finds.list.push({ si: si, node: sp }); }); Array.prototype.forEach.call(d.getElementsByTagNameNS(C.NSMAP.a, 'tbl'), function (t) { if (t.textContent.toLowerCase().indexOf(q) >= 0) finds.list.push({ si: si, node: t.parentNode.parentNode.parentNode }); }); });
     }
-    if (!finds.list.length) { U.toast('Tidak ditemukan'); return; }
-    finds.i = (finds.i + 1) % finds.list.length; var f = finds.list[finds.i]; App.showSlide(f.si); if (S.els.has(f.node)) App.select([f.node]); U.toast((finds.i + 1) + ' dari ' + finds.list.length + ' hasil');
+    if (!finds.list.length) { U.toast('Not found'); return; }
+    finds.i = (finds.i + 1) % finds.list.length; var f = finds.list[finds.i]; App.showSlide(f.si); if (S.els.has(f.node)) App.select([f.node]); U.toast((finds.i + 1) + ' of ' + finds.list.length + ' results');
   });
 
   // ---------- gambar ----------
@@ -591,7 +591,7 @@
         var W = S.r.ctx.size.cx, H = S.r.ctx.size.cy, k = Math.min(W * 0.7 / im.naturalWidth, H * 0.7 / im.naturalHeight, 12700 * 4), cx = im.naturalWidth * k, cy = im.naturalHeight * k;
         App.addNode(function () { return E.addPicture(S.pkg, curPath(), f.bytes, ext, cx, cy, (W - cx) / 2, (H - cy) / 2); }); URL.revokeObjectURL(url);
       };
-      im.onerror = function () { U.toast('Gambar tidak dapat dibaca'); }; im.src = url;
+      im.onerror = function () { U.toast('The picture could not be read'); }; im.src = url;
     });
   };
 

@@ -46,7 +46,7 @@
   var MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/x-emf', wmf: 'image/x-wmf' };
 
   // ---------- paket ----------
-  function Pkg(zip) { this.zip = zip; this.text = {}; this.docs = {}; this.dirty = {}; this.trash = {}; this.urls = {}; this.themes = {}; this.name = 'Presentasi'; }
+  function Pkg(zip) { this.zip = zip; this.text = {}; this.docs = {}; this.dirty = {}; this.trash = {}; this.urls = {}; this.themes = {}; this.name = 'Presentation'; }
   Pkg.load = function (bytes) {
     return JSZip.loadAsync(bytes).then(function (zip) {
       var p = new Pkg(zip), jobs = [];
@@ -54,7 +54,7 @@
         if (f.dir) return;
         if (/\.(xml|rels)$/i.test(path)) jobs.push(f.async('string').then(function (s) { p.text[path] = s; }));
       });
-      return Promise.all(jobs).then(function () { if (!p.text['[Content_Types].xml'] || !p.text['ppt/presentation.xml']) throw new Error('bukan pptx'); return p; });
+      return Promise.all(jobs).then(function () { if (!p.text['[Content_Types].xml'] || !p.text['ppt/presentation.xml']) throw new Error('not a pptx file'); return p; });
     });
   };
   Pkg.prototype.has = function (path) { return !!this.zip.file(path) || !!this.docs[path]; };

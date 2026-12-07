@@ -122,17 +122,17 @@
       if (opts.none) { var n = el('button', 'mi', '<span>' + esc(opts.none) + '</span>'); n.onclick = function () { close(); cb(null); }; p.appendChild(n); }
       var tc = themeColors();
       if (tc.length) {
-        p.appendChild(el('h4', null, 'Warna tema'));
+        p.appendChild(el('h4', null, 'Theme Colors'));
         var gr = el('div', 'cgrid'); gr.style.gridTemplateColumns = 'repeat(8,22px)';
         tc.forEach(function (h) { var b = el('button'); b.style.background = '#' + h; b.onclick = function () { close(); cb(h); }; gr.appendChild(b); });
         [0.8, 0.6, 0.4, -0.25, -0.5].forEach(function (k) { tc.forEach(function (h) { var s = shade(h, k), b = el('button'); b.style.background = '#' + s; b.onclick = function () { close(); cb(s); }; gr.appendChild(b); }); });
         p.appendChild(gr);
       }
-      p.appendChild(el('h4', null, 'Warna standar'));
+      p.appendChild(el('h4', null, 'Standard Colors'));
       var g2 = el('div', 'cgrid'); g2.style.gridTemplateColumns = 'repeat(8,22px)';
       PAL.forEach(function (h) { var b = el('button'); b.style.background = '#' + h; b.onclick = function () { close(); cb(h); }; g2.appendChild(b); });
       p.appendChild(g2);
-      var more = el('button', 'mi', '<span>Warna lain…</span>');
+      var more = el('button', 'mi', '<span>More Colors…</span>');
       var inp = el('input'); inp.type = 'color'; inp.style.cssText = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
       inp.onchange = function () { close(); cb(inp.value.slice(1).toUpperCase()); };
       more.onclick = function () { inp.click(); }; p.appendChild(more); p.appendChild(inp);
@@ -150,7 +150,7 @@
   function confirmBox(title, msg, okText, fn, danger) {
     modal(function (b, close) {
       b.appendChild(el('h3', null, esc(title))); b.appendChild(el('p', null, esc(msg)));
-      var bt = el('div', 'btns'), c = el('button', 'btn', 'Batal'), o = el('button', 'btn pri', esc(okText || 'OK'));
+      var bt = el('div', 'btns'), c = el('button', 'btn', 'Cancel'), o = el('button', 'btn pri', esc(okText || 'OK'));
       c.onclick = close; o.onclick = function () { close(); fn(); }; bt.appendChild(c); bt.appendChild(o); b.appendChild(bt);
     });
   }
@@ -182,7 +182,7 @@
     all: function () { return tx('readonly', function (s) { return s.getAll(); }); },
     del: function (id) { return tx('readwrite', function (s) { return s.delete(id); }); }
   };
-  function fmtDate(t) { var d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); }
+  function fmtDate(t) { var d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: d.getFullYear() === n.getFullYear() ? undefined : 'numeric' }); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   g.UI = { IC: IC, icon: icon, paintIcons: paintIcons, el: el, ic: ic, $: $, esc: esc, openPop: openPop, closePop: closePop, menu: menu, colorMenu: colorMenu, modal: modal, confirmBox: confirmBox, toast: toast, busy: busy, Store: Store, fmtDate: fmtDate, uid: uid, shade: shade };

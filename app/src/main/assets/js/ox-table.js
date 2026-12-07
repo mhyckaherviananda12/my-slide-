@@ -1,4 +1,4 @@
-// Tabel dan bagan sederhana untuk penggambar OOXML.
+// Table dan bagan sederhana untuk penggambar OOXML.
 (function (g) {
   'use strict';
   var C = g.OXC, kid = C.kid, kids = C.kids, pth = C.pth, at = C.at, atn = C.atn, PX = 9525;
@@ -110,11 +110,11 @@
   }
   function renderChart(path, ctx, host, W, H) {
     var doc = path && ctx.pkg.xml(path);
-    if (!doc) { host.innerHTML = '<div class="ph-box">Bagan</div>'; return; }
-    var plot = pth(doc.documentElement, 'chart/plotArea'); if (!plot) { host.innerHTML = '<div class="ph-box">Bagan</div>'; return; }
+    if (!doc) { host.innerHTML = '<div class="ph-box">Chart</div>'; return; }
+    var plot = pth(doc.documentElement, 'chart/plotArea'); if (!plot) { host.innerHTML = '<div class="ph-box">Chart</div>'; return; }
     var kinds = ['barChart', 'bar3DChart', 'lineChart', 'line3DChart', 'pieChart', 'pie3DChart', 'doughnutChart', 'areaChart', 'area3DChart', 'scatterChart'], ch = null;
     kinds.forEach(function (k) { if (!ch) ch = kid(plot, k); });
-    if (!ch) { host.innerHTML = '<div class="ph-box">Jenis bagan belum didukung</div>'; return; }
+    if (!ch) { host.innerHTML = '<div class="ph-box">Chart type not supported yet</div>'; return; }
     var kind = ch.localName.replace('3D', ''), sers = kids(ch, 'ser');
     var data = sers.map(function (s, i) { return { name: (cacheVals(kid(s, 'tx'))[0] || ''), cat: cacheVals(kid(s, 'cat') || kid(s, 'xVal')), val: cacheVals(kid(s, 'val') || kid(s, 'yVal')).map(parseFloat), col: serCol(s, i, ctx), ser: s }; });
     var title = pth(doc.documentElement, 'chart/title'), ttxt = title ? title.textContent.replace(/\s+/g, ' ').trim() : '';

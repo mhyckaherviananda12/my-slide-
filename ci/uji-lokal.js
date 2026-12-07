@@ -73,6 +73,15 @@ module.exports = async (page, catat, out) => {
   await ev(() => App.showSlide(2, true)); await sleep(500);
   ok(await ev(() => document.querySelectorAll('#stage table').length === 1 && !!document.querySelector('#stage svg image')), 'tabel dan gambar pptx luar tampil');
 
+  // transisi, animasi, dan antarmuka berbahasa Inggris
+  ok(await ev(() => { const t = [...document.querySelectorAll('#tabRow button')].map((b) => b.textContent).join(','); return /Home/.test(t) && /Transitions/.test(t) && /Animations/.test(t) && /Slide Show/.test(t) && !/Beranda|Sisipkan|Desain|Tampilan/.test(t); }), 'tab pita berbahasa Inggris termasuk Transitions dan Animations');
+  const trRes = await ev(() => { const S = App.S, E = OXE, F = OXFX, path = E.slidePaths(S.pkg)[0]; let bad = [], n = 0;
+    App.mutate(() => { F.T.forEach((t) => { const opts = t.opts && t.opts.length ? t.opts : [[null, {}]]; opts.forEach((o, i) => { E.setTransition(S.pkg, path, { type: t.id, opt: i, dur: 1.5, adv: false, click: true }); const g = E.getTransition(S.pkg, path); n++; if (g.type !== t.id || (g.opt || 0) !== i) bad.push(t.id + ':' + i); }); }); E.setTransition(S.pkg, path, { type: 'none' }); }); return { n, bad: bad.slice(0, 5) }; });
+  ok(trRes.n > 60 && trRes.bad.length === 0, 'semua transisi tersimpan dan terbaca ulang (' + trRes.n + ' varian)');
+  const anRes = await ev(() => { const S = App.S, E = OXE, path = E.slidePaths(S.pkg)[0]; const t = OX.treeOf(S.pkg.xml(path)); const ids = [...t.getElementsByTagName('*')].filter((e) => e.localName === 'cNvPr').map((e) => e.getAttribute('id')); if (ids.length < 2) return null;
+    const want = [{ spid: ids[0], k: 'fade', sub: 0, node: 'click', dur: 500, delay: 0 }, { spid: ids[1], k: 'flyIn', sub: 8, node: 'with', dur: 600, delay: 100 }];
+    App.mutate(() => E.setAnims(S.pkg, path, want)); const g = E.getAnims(S.pkg, path).list; const r = g.length === 2 && g[0].k === 'fade' && g[1].k === 'flyIn' && g[1].node === 'with'; App.mutate(() => E.setAnims(S.pkg, path, [])); return r; });
+  ok(anRes === true, 'animasi tersimpan dan terbaca ulang');
   // tombol kembali
   await ev(() => App.select([]));   const bk = await ev(() => window.onAndroidBack()); await sleep(600);
   ok(bk === true && (await ev(() => document.getElementById('editor').hidden)), 'tombol kembali menutup penyunting ke beranda');

@@ -265,7 +265,7 @@
     var tb = kid(sp, 'txBody'); if (!tb) return null;
     var bp = kid(tb, 'bodyPr'), phc = null;
     var isPh = !!phOf(sp), tn = isPh ? normType(at(phOf(sp), 'type')) : null;
-    // bodyPr diwarisi dari placeholder layout dan master
+    // bodyPr diwarisi of placeholder layout dan master
     var bps = [];
     if (isPh) { var pc = phChain(ctx, sp); [pc[1], pc[0]].forEach(function (s) { var b = s && pth(s, 'txBody/bodyPr'); if (b) bps.push(b); }); }
     bps.push(bp);
@@ -392,11 +392,11 @@
   // ---------- bentuk ----------
   function promptText(ph) {
     var t = at(ph, 'type', 'obj');
-    if (t === 'title' || t === 'ctrTitle') return 'Klik untuk menambahkan judul';
-    if (t === 'subTitle') return 'Klik untuk menambahkan subjudul';
-    if (t === 'pic') return 'Klik ikon untuk menambahkan gambar';
+    if (t === 'title' || t === 'ctrTitle') return 'Click to add title';
+    if (t === 'subTitle') return 'Click to add subtitle';
+    if (t === 'pic') return 'Click icon to add picture';
     if (t === 'dt' || t === 'ftr' || t === 'sldNum') return '';
-    return 'Klik untuk menambahkan teks';
+    return 'Click to add text';
   }
   function textEmpty(sp) { var tb = kid(sp, 'txBody'); if (!tb) return true; return kids(tb, 'p').every(function (p) { return textOf(p).length === 0; }); }
 
@@ -524,7 +524,7 @@
       var dr = ctx.pkg.relOfType(ctx.path, 'diagramDrawing')[0], dd = dr && ctx.pkg.xml(dr.target);
       if (dd) { var tr = pth(dd.documentElement, 'spTree'); var o2 = Object.assign({}, o, { ox: 0, oy: 0 }); renderTree(tr, cctx(ctx, { path: dr.target }), el, o2); }
       else el.innerHTML = '<div class="ph-box">SmartArt</div>';
-    } else el.innerHTML = '<div class="ph-box">Objek tidak didukung</div>';
+    } else el.innerHTML = '<div class="ph-box">Object not supported</div>';
     parent.appendChild(el);
   }
 
@@ -585,7 +585,7 @@
     renderTree(treeOf(main), ctx, root, ctx.kind === 'slide' ? o : { edit: false });
     return { root: root, ctx: ctx, w: W, h: H };
   }
-  // setelah dipasang ke dokumen, isi gambar dari paket
+  // setelah dipasang ke dokumen, isi gambar of paket
   function hydrate(root, pkg) {
     var els = root.querySelectorAll('[data-media]');
     for (var i = 0; i < els.length; i++) (function (el) {

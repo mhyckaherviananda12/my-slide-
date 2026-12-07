@@ -1,15 +1,15 @@
-// Layar awal, berkas terbaru, pembuatan dari templat, pembukaan berkas, tombol kembali.
+// Layar awal, berkas terbaru, pembuatan of templat, pembukaan berkas, tombol kembali.
 (function (g) {
   'use strict';
   var U = g.UI, $ = U.$, App = g.App, S = App.S, E = g.OXE, C = g.OXC;
   var MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint,application/octet-stream';
   var TPLS = [
-    { n: 'Presentasi kosong', scheme: 'Office', bg: 'light1', col: '#ffffff', tx: '#222', ac: '#4472C4' },
-    { n: 'Biru', scheme: 'Biru', bg: 'light1', col: '#ffffff', tx: '#17406D', ac: '#0F6FC6' },
-    { n: 'Hijau', scheme: 'Hijau', bg: 'light2', col: '#E3DED1', tx: '#455F51', ac: '#549E39' },
-    { n: 'Gelap', scheme: 'Gelap', bg: 'dark1', col: '#2F2F2F', tx: '#ffffff', ac: '#1C9FE2' },
-    { n: 'Ungu', scheme: 'Ungu', bg: 'dark2', col: '#632E62', tx: '#ffffff', ac: '#9B57D3' },
-    { n: 'Merah', scheme: 'Merah', bg: 'light1', col: '#ffffff', tx: '#505046', ac: '#E84C22' }
+    { n: 'Blank presentation', scheme: 'Office', bg: 'light1', col: '#ffffff', tx: '#222', ac: '#4472C4' },
+    { n: 'Blue', scheme: 'Blue', bg: 'light1', col: '#ffffff', tx: '#17406D', ac: '#0F6FC6' },
+    { n: 'Green', scheme: 'Green', bg: 'light2', col: '#E3DED1', tx: '#455F51', ac: '#549E39' },
+    { n: 'Dark', scheme: 'Dark', bg: 'dark1', col: '#2F2F2F', tx: '#ffffff', ac: '#1C9FE2' },
+    { n: 'Purple', scheme: 'Purple', bg: 'dark2', col: '#632E62', tx: '#ffffff', ac: '#9B57D3' },
+    { n: 'Red', scheme: 'Red', bg: 'light1', col: '#ffffff', tx: '#505046', ac: '#E84C22' }
   ];
   var tab = 'recent', filter = '';
 
@@ -19,50 +19,50 @@
     C.kids(d.documentElement, 'Override').forEach(function (o) { if (o.getAttribute('PartName') === '/ppt/presentation.xml' && /template\.main|macroEnabled/.test(o.getAttribute('ContentType'))) { o.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml'); pkg.touch(d); } });
   }
   function openBytes(bytes, name, id, fav) {
-    busy(true, 'Membuka ' + (name || 'berkas') + '…');
+    busy(true, 'Opening ' + (name || 'file') + '…');
     var head = bytes && bytes.length > 3 ? String.fromCharCode(bytes[0], bytes[1]) : '';
-    if (head !== 'PK') { busy(false); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'Format tidak didukung')); b.appendChild(U.el('p', null, /\.ppt$/i.test(name || '') || head === '\xD0\xCF' ? 'Berkas .ppt format lama (PowerPoint 97–2003) belum bisa dibuka. Buka di PowerPoint lalu pilih Simpan Sebagai .pptx, kemudian buka lagi di sini.' : 'Berkas ini bukan presentasi .pptx yang sah.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); return Promise.resolve(); }
+    if (head !== 'PK') { busy(false); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'Unsupported format')); b.appendChild(U.el('p', null, /\.ppt$/i.test(name || '') || head === '\xD0\xCF' ? 'Legacy .ppt files (PowerPoint 97–2003) cannot be opened yet. Open it in PowerPoint, choose Save As .pptx, then open it here again.' : 'This file is not a valid .pptx presentation.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); return Promise.resolve(); }
     return C.Pkg.load(bytes).then(function (pkg) {
-      if (!pkg.has('ppt/presentation.xml')) throw new Error('presentation.xml tidak ditemukan');
+      if (!pkg.has('ppt/presentation.xml')) throw new Error('presentation.xml not found');
       fixTemplateType(pkg);
-      if (!E.slidePaths(pkg).length) throw new Error('Presentasi tidak berisi slide');
-      name = String(name || 'Presentasi').replace(/\.(pptx|ppsx|potx|pptm)$/i, '');
+      if (!E.slidePaths(pkg).length) throw new Error('The presentation contains no slides');
+      name = String(name || 'Presentation').replace(/\.(pptx|ppsx|potx|pptm)$/i, '');
       var rec = id ? Promise.resolve() : (id = U.uid(), U.Store.put({ id: id, name: name, bytes: bytes, mod: Date.now(), fav: !!fav, size: bytes.length }).catch(function () { }));
       return rec.then(function () { return new Promise(function (res) { setTimeout(function () { App.openPackage(pkg, name, id, fav); busy(false); res(); }, 30); }); });
-    }).catch(function (e) { busy(false); console.error(e); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'Berkas tidak dapat dibuka')); b.appendChild(U.el('p', null, 'Berkas rusak atau bukan presentasi .pptx yang sah (' + U.esc(e.message || e) + ').')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); });
+    }).catch(function (e) { busy(false); console.error(e); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'The file could not be opened')); b.appendChild(U.el('p', null, 'The file is damaged or is not a valid .pptx presentation (' + U.esc(e.message || e) + ').')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); });
   }
   function openFile() { Native.openFile(MIME).then(function (f) { if (f) openBytes(f.bytes, f.name); }); }
   function newFromTemplate(t) {
-    busy(true, 'Membuat presentasi…');
+    busy(true, 'Creating presentation…');
     return E.newDeck().then(function (pkg) {
       E.setThemeColors(pkg, t.scheme); if (t.bg !== 'light1') E.setBackgroundStyle(pkg, t.bg);
       var ls = E.layouts(pkg), ts = ls.filter(function (l) { return l.name === 'Title Slide'; })[0] || ls[0];
       E.addSlide(pkg, ts.path, -1);
-      App.openPackage(pkg, 'Presentasi1', null); S.dirty = true; busy(false); App.saveNow();
-    }).catch(function (e) { busy(false); U.toast('Gagal membuat: ' + e.message); });
+      App.openPackage(pkg, 'Presentation1', null); S.dirty = true; busy(false); App.saveNow();
+    }).catch(function (e) { busy(false); U.toast('Could not create: ' + e.message); });
   }
 
   // ---------- tampilan ----------
-  function greeting() { var h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
+  function greeting() { var h = new Date().getHours(); return h < 11 ? 'Good morning' : h < 15 ? 'Good afternoon' : h < 18 ? 'Good evening' : 'Good night'; }
   function renderTpls() {
     var box = $('tpls'); box.innerHTML = '';
     TPLS.forEach(function (t) {
       var b = U.el('button', 'tpl', '<div class="pv" style="background:' + t.col + '"><div style="position:absolute;left:0;top:0;bottom:0;width:8px;background:' + t.ac + '"></div><div style="position:absolute;left:20px;top:22px;font:700 30px Carlito,sans-serif;color:' + t.tx + '">Aa</div><div style="position:absolute;left:20px;top:66px;width:70px;height:5px;background:' + t.ac + ';border-radius:3px"></div><div style="position:absolute;left:20px;top:78px;width:100px;height:4px;background:' + t.tx + ';opacity:.35;border-radius:2px"></div></div><span>' + U.esc(t.n) + '</span>');
       b.onclick = function () { newFromTemplate(t); }; box.appendChild(b);
     });
-    var o = U.el('button', 'tpl', '<div class="pv" style="background:#262626;display:grid;place-items:center;color:#aaa">' + U.ic('folder') + '</div><span>Buka berkas…</span>'); o.onclick = openFile; box.appendChild(o); U.paintIcons(box);
+    var o = U.el('button', 'tpl', '<div class="pv" style="background:#262626;display:grid;place-items:center;color:#aaa">' + U.ic('folder') + '</div><span>Open file…</span>'); o.onclick = openFile; box.appendChild(o); U.paintIcons(box);
   }
   function renderFiles() {
     U.Store.all().then(function (all) {
       all = (all || []).sort(function (a, b) { return b.mod - a.mod; });
       var q = filter.toLowerCase(); all = all.filter(function (r) { return (tab !== 'fav' || r.fav) && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
       var box = $('fileList'); box.innerHTML = ''; $('fileEmpty').hidden = !!all.length;
-      $('fileEmpty').textContent = tab === 'fav' ? 'Belum ada berkas favorit. Tekan bintang pada berkas untuk menambahkannya.' : (filter ? 'Tidak ada berkas yang cocok.' : 'Belum ada berkas. Pilih salah satu templat di atas atau tekan Buka untuk memilih berkas .pptx dari perangkat.');
+      $('fileEmpty').textContent = tab === 'fav' ? 'No favorite files yet. Tap the star on a file to add it.' : (filter ? 'No matching files.' : 'No files yet. Pick a template above or tap Open to choose a .pptx file from your device.');
       all.forEach(function (r) {
-        var row = U.el('div', 'frow', '<span class="fname"><span class="fi">P</span><b>' + U.esc(r.name) + '.pptx</b></span><span class="fdate">' + U.fmtDate(r.mod) + '</span><span class="fact"><button class="fav' + (r.fav ? ' on' : '') + '" title="Favorit">' + U.ic(r.fav ? 'starf' : 'star') + '</button><button class="del" title="Hapus dari daftar">' + U.ic('trash') + '</button></span>');
+        var row = U.el('div', 'frow', '<span class="fname"><span class="fi">P</span><b>' + U.esc(r.name) + '.pptx</b></span><span class="fdate">' + U.fmtDate(r.mod) + '</span><span class="fact"><button class="fav' + (r.fav ? ' on' : '') + '" title="Favorites">' + U.ic(r.fav ? 'starf' : 'star') + '</button><button class="del" title="Remove from list">' + U.ic('trash') + '</button></span>');
         row.onclick = function (e) {
           if (e.target.closest('.fav')) { r.fav = !r.fav; U.Store.put(r).then(renderFiles); return; }
-          if (e.target.closest('.del')) { U.confirmBox('Hapus dari daftar', '"' + r.name + '" akan dihapus dari penyimpanan aplikasi. Berkas yang sudah kamu simpan ke perangkat tidak terpengaruh.', 'Hapus', function () { U.Store.del(r.id).then(renderFiles); }); return; }
+          if (e.target.closest('.del')) { U.confirmBox('Remove from list', '"' + r.name + '" will be removed from app storage. Files you already saved to your device are not affected.', 'Delete', function () { U.Store.del(r.id).then(renderFiles); }); return; }
           U.Store.get(r.id).then(function (rec) { openBytes(rec.bytes, rec.name, rec.id, rec.fav); });
         };
         box.appendChild(row);
@@ -77,14 +77,14 @@
     b.onclick = function () {
       var go = b.dataset.go;
       if (go === 'open') return openFile();
-      if (go === 'about') return U.modal(function (bx, close) { bx.appendChild(U.el('h3', null, 'My Slide')); bx.appendChild(U.el('p', null, 'Penyunting presentasi offline. Membuka, menyunting, dan menyimpan berkas .pptx langsung, termasuk berkas dari aplikasi lain. Versi ' + Native.version() + '.')); bx.appendChild(U.el('p', null, 'Belum didukung: pemutaran animasi objek, SmartArt yang bisa disunting, gambar EMF dan WMF, serta jenis bagan selain kolom, garis, lingkaran, dan area.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); bx.appendChild(bt); });
+      if (go === 'about') return U.modal(function (bx, close) { bx.appendChild(U.el('h3', null, 'My Slide')); bx.appendChild(U.el('p', null, 'Offline presentation editor. Opens, edits and saves .pptx files directly, including files from other apps. Version ' + Native.version() + '.')); bx.appendChild(U.el('p', null, 'Not supported yet: editable SmartArt, EMF and WMF images, and chart types other than column, line, pie and area.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); bx.appendChild(bt); });
       document.querySelectorAll('#rail button').forEach(function (x) { x.classList.toggle('on', x === b); });
       var t = go === 'new' ? document.querySelector('.homemain h2') : document.querySelector('.homemain h1'); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
   });
   g.Home = { openFile: openFile, openBytes: openBytes, go: function (w) { var b = document.querySelector('#rail [data-go=' + w + ']'); b && b.click(); } };
 
-  // ---------- berkas masuk dari aplikasi lain ----------
+  // ---------- berkas masuk of aplikasi lain ----------
   window.onAndroidIncoming = function () { var f = Native.takeIncoming(); if (f) { var go = function () { openBytes(f.bytes, f.name); }; if (S.pkg) App.closeDoc().then(go); else go(); } };
 
   // ---------- tombol kembali ----------
@@ -100,7 +100,7 @@
     App.closeDoc(); return true;
   };
 
-  // ---------- pindahan dari versi lama (data lokal berbasis JSON) ----------
+  // ---------- pindahan of versi lama (data lokal berbasis JSON) ----------
   function migrate() {
     var flag = 'myslide.migrated'; try { if (localStorage.getItem(flag)) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
     var db; try { db = JSON.parse(localStorage.getItem('myslide.v1') || 'null'); } catch (e) { db = null; }
@@ -115,17 +115,17 @@
             var x = (e.x || 0) * K, y = (e.y || 0) * K, w = (e.w || 100) * K, h = (e.h || 50) * K, hex = function (c) { return c ? String(c).replace('#', '').toUpperCase() : null; }, nd;
             if (e.t === 'text') {
               nd = E.addTextBox(pkg, p, x, y, w, h, ''); var tb = C.kid(nd, 'txBody'), doc = nd.ownerDocument; C.kids(tb, 'p').forEach(function (q) { tb.removeChild(q); });
-              String(e.text || '').split('\n').forEach(function (line) { tb.appendChild(C.fromXml(doc, line ? '<a:p><a:pPr algn="' + (e.align === 'center' ? 'ctr' : e.align === 'right' ? 'r' : 'l') + '"/><a:r><a:rPr lang="id-ID" sz="' + Math.round((e.size || 18) * 100) + '"' + (e.bold ? ' b="1"' : '') + (e.italic ? ' i="1"' : '') + '>' + (hex(e.color) ? '<a:solidFill><a:srgbClr val="' + hex(e.color) + '"/></a:solidFill>' : '') + '</a:rPr><a:t>' + U.esc(line) + '</a:t></a:r></a:p>' : '<a:p><a:endParaRPr lang="id-ID" sz="' + Math.round((e.size || 18) * 100) + '"/></a:p>')); });
+              String(e.text || '').split('\n').forEach(function (line) { tb.appendChild(C.fromXml(doc, line ? '<a:p><a:pPr algn="' + (e.align === 'center' ? 'ctr' : e.align === 'right' ? 'r' : 'l') + '"/><a:r><a:rPr lang="en-US" sz="' + Math.round((e.size || 18) * 100) + '"' + (e.bold ? ' b="1"' : '') + (e.italic ? ' i="1"' : '') + '>' + (hex(e.color) ? '<a:solidFill><a:srgbClr val="' + hex(e.color) + '"/></a:solidFill>' : '') + '</a:rPr><a:t>' + U.esc(line) + '</a:t></a:r></a:p>' : '<a:p><a:endParaRPr lang="en-US" sz="' + Math.round((e.size || 18) * 100) + '"/></a:p>')); });
               var bp = C.kid(tb, 'bodyPr'); C.kids(bp).forEach(function (c) { bp.removeChild(c); }); bp.setAttribute('wrap', 'square'); if (hex(e.fill)) E.setFill(pkg, nd, hex(e.fill));
             } else if (e.t === 'shape') { var m = { rect: 'rect', ellipse: 'ellipse', round: 'roundRect', triangle: 'triangle', arrow: 'rightArrow', star: 'star5' }; nd = E.addShape(pkg, p, m[e.shape] || 'rect', x, y, w, h); if (hex(e.fill)) E.setFill(pkg, nd, hex(e.fill)); var ln = C.kid(nd, 'spPr'); E.setLine(pkg, nd, { color: null }); }
             else if (e.t === 'image' && e.src && /^data:image\/(png|jpe?g|gif)/.test(e.src)) { var mm = /^data:image\/(\w+);base64,(.*)$/.exec(e.src); if (mm) { var bin = atob(mm[2]), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); E.addPicture(pkg, p, u8, mm[1], w, h, x, y); } }
           });
           if (sl.notes) E.setNotes(pkg, p, sl.notes);
         });
-        return E.exportBytes(pkg).then(function (bytes) { n++; return U.Store.put({ id: U.uid(), name: d.name || 'Presentasi lama', bytes: bytes, mod: d.upd || Date.now(), fav: false, size: bytes.length }); });
+        return E.exportBytes(pkg).then(function (bytes) { n++; return U.Store.put({ id: U.uid(), name: d.name || 'Old presentation', bytes: bytes, mod: d.upd || Date.now(), fav: false, size: bytes.length }); });
       }).catch(function (e) { console.error('migrasi', e); });
     });
-    return chain.then(function () { try { localStorage.setItem(flag, '1'); } catch (e) { } if (n) setTimeout(function () { U.toast(n + ' presentasi dari versi lama dipindahkan ke daftar terbaru'); }, 600); });
+    return chain.then(function () { try { localStorage.setItem(flag, '1'); } catch (e) { } if (n) setTimeout(function () { U.toast(n + ' presentations from the old version were moved to Recent'); }, 600); });
   }
 
   // ---------- mulai ----------

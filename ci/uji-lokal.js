@@ -1,132 +1,84 @@
-// Alur pengguna sungguhan untuk My Slide di Chrome headless.
+// Alur pengguna sungguhan untuk My Slide di Chrome headless (ponsel dan tablet).
+const fs = require('fs'), path = require('path');
 module.exports = async (page, catat, out) => {
   const ok = (c, m) => catat(!!c, m);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const nDecks = () => page.evaluate(() => document.querySelectorAll('#decks .card').length);
-  const nSlides = () => page.evaluate(() => document.querySelectorAll('#thumbs .th').length);
-  const sel = (s) => page.$(s);
+  const ev = (fn, ...a) => page.evaluate(fn, ...a);
+  const nSl = () => ev(() => OXE.slidePaths(App.S.pkg).length);
+  const phone = (await ev(() => innerWidth)) < 600;
+  const tag = phone ? 'ph' : 'tb';
 
-  ok((await nDecks()) === 0, 'beranda awal kosong dengan petunjuk');
-  await page.screenshot({ path: out + '/01-beranda.png' });
+  ok((await ev(() => document.querySelectorAll('#tpls .tpl').length)) === 7, 'beranda menampilkan enam templat dan tombol buka');
+  await page.screenshot({ path: out + '/' + tag + '-01-beranda.png' });
 
-  // buat presentasi dari tema
-  await (await page.$$('#themes .card'))[0].click();
-  await sleep(300);
-  ok(await page.$eval('#editor', (e) => !e.classList.contains('hidden')), 'penyunting terbuka');
-  ok((await nSlides()) === 2, 'dua slide awal');
-  await page.screenshot({ path: out + '/02-penyunting.png' });
+  // buat dari templat
+  await ev(() => document.querySelectorAll('#tpls .tpl')[1].click()); await sleep(2500);
+  ok(await ev(() => !document.getElementById('editor').hidden && !!App.S.pkg), 'penyunting terbuka dari templat');
+  ok((await nSl()) === 1, 'satu slide awal');
+  const fit = await ev(() => { const sc = document.getElementById('stageScroll').getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(); return st.top >= sc.top - 1 && st.bottom <= sc.bottom + 1 && st.left >= sc.left - 1 && st.right <= sc.right + 1; });
+  ok(fit, 'slide pas di layar (tidak terpotong)');
 
-  // ubah judul presentasi
-  await page.click('#deckTitle'); await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
-  await page.keyboard.type('Rapat Proyek');
-
-  // sisip teks lalu sunting dengan ketuk dua kali
-  await page.click('[data-ins=text]'); await sleep(200);
-  ok(await page.$eval('#rowProps', (e) => !e.classList.contains('hidden')), 'bilah properti muncul setelah sisip teks');
-  const box = await (await sel('.sl-el.text:last-of-type')).boundingBox().catch(() => null);
-  const tb = await page.evaluate(() => { const l = document.querySelectorAll('#slide .sl-el.text'); const r = l[l.length - 1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  await page.mouse.click(tb.x, tb.y); await sleep(100); await page.mouse.click(tb.x, tb.y); await sleep(200);
-  ok(await page.evaluate(() => !!document.querySelector('#slide [contenteditable=true]')), 'ketuk dua kali masuk mode sunting teks');
+  // sunting teks judul dengan ketuk dua kali
+  const c = await ev(() => { const r = document.querySelector('#stage .shp').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.click(c.x, c.y); await sleep(150); await page.mouse.click(c.x, c.y); await sleep(300);
+  ok(await ev(() => !!document.querySelector('#stage [contenteditable=true]')), 'ketuk dua kali masuk mode sunting');
+  await page.keyboard.type('Halo My Slide'); await sleep(100);
   await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
-  await page.keyboard.type('Halo dari My Slide');
-  await page.mouse.click(5, 5); await sleep(300); // keluar sunting
-  ok(await page.evaluate(() => window.__myslide.deck.slides[0].els.some((e) => e.text === 'Halo dari My Slide')), 'teks tersimpan di model');
+  await ev(() => App.toggle('b')); await sleep(100);
+  await ev(() => App.commitEdit()); await sleep(400);
+  const txt = await ev(() => { const S = App.S, d = S.pkg.xml(OXE.slidePaths(S.pkg)[0]); return d.documentElement.textContent; });
+  ok(/Halo My Slide/.test(txt), 'teks tersimpan di XML slide');
+  ok(await ev(() => /<a:rPr[^>]*\sb="1"/.test(new XMLSerializer().serializeToString(App.S.pkg.xml(OXE.slidePaths(App.S.pkg)[0])))), 'huruf tebal tersimpan di XML');
+  await page.screenshot({ path: out + '/' + tag + '-02-edit.png' });
 
-  // geser objek
-  await page.evaluate(() => { const d = window.__myslide.deck; window.__x0 = d.slides[0].els[d.slides[0].els.length - 1].x; });
-  const p2 = await page.evaluate(() => { const l = document.querySelectorAll('#slide .sl-el.text'); const r = l[l.length - 1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  await page.mouse.move(p2.x, p2.y); await page.mouse.down(); await page.mouse.move(p2.x + 60, p2.y + 20, { steps: 6 }); await page.mouse.up(); await sleep(200);
-  ok(await page.evaluate(() => { const d = window.__myslide.deck; return d.slides[0].els[d.slides[0].els.length - 1].x > window.__x0 + 20; }), 'objek bisa digeser');
-
-  // ukuran huruf dan tebal
-  await page.click('#pBig'); await page.click('#pBold'); await sleep(100);
-  ok(await page.evaluate(() => { const d = window.__myslide.deck; const e = d.slides[0].els[d.slides[0].els.length - 1]; return e.size === 34 && e.bold; }), 'ukuran dan tebal berubah');
-
-  // bentuk
-  await page.click('#pDone'); await page.click('[data-ins=shape]'); await sleep(150);
-  await (await page.$$('#sheet .item'))[1].click(); await sleep(200);
-  ok(await page.evaluate(() => window.__myslide.deck.slides[0].els.some((e) => e.shape === 'ellipse')), 'bentuk lingkaran ditambahkan');
-  await page.click('#pDone');
-
-  // slide baru dari tata letak
-  await page.click('#btnAddSlide'); await sleep(150);
-  await (await page.$$('#sheet .lay button'))[2].click(); await sleep(250);
-  ok((await nSlides()) === 3, 'slide baru ditambahkan');
-  await page.screenshot({ path: out + '/03-slide-baru.png' });
+  // slide baru, bentuk, tabel, catatan, transisi
+  await ev(() => App.newSlide()); await sleep(400);
+  ok((await nSl()) === 2, 'slide baru ditambahkan');
+  await ev(() => { const E = OXE, S = App.S; App.mutate(() => { const sp = E.slidePaths(S.pkg)[1]; E.addShape(S.pkg, sp, 'rightArrow', 3000000, 2000000, 3000000, 1500000); E.addTable(S.pkg, sp, 3, 4, 1000000, 4200000, 8000000, 1500000); E.setNotes(S.pkg, sp, 'Catatan uji'); E.setTransition(S.pkg, sp, { type: 'fade', dur: 1, adv: false, click: true }); }); App.redrawAll(); });
+  await sleep(500);
+  ok(await ev(() => document.querySelectorAll('#stage table').length === 1 && document.querySelectorAll('#stage svg path').length > 0), 'bentuk dan tabel tampil');
+  ok(await ev(() => OXE.getNotes(App.S.pkg, OXE.slidePaths(App.S.pkg)[1]) === 'Catatan uji'), 'catatan tersimpan');
+  ok(await ev(() => OXE.getTransition(App.S.pkg, OXE.slidePaths(App.S.pkg)[1]).type === 'fade'), 'transisi tersimpan');
+  await page.screenshot({ path: out + '/' + tag + '-03-slide2.png' });
 
   // urungkan dan ulangi
-  await page.click('#btnUndo'); await sleep(200);
-  ok((await nSlides()) === 2, 'urungkan menghapus slide baru');
-  await page.click('#btnRedo'); await sleep(200);
-  ok((await nSlides()) === 3, 'ulangi mengembalikan slide');
+  await ev(() => App.undo()); await sleep(200);
+  const afterUndo = await ev(() => { const ps = OXE.slidePaths(App.S.pkg); return ps.length < 2 ? 'sedikit:' + ps.length : (OXE.getTransition(App.S.pkg, ps[1]) || {}).type; });
+  ok(afterUndo !== 'fade', 'urungkan membatalkan perubahan terakhir');
+  await ev(() => App.redo()); await sleep(200);
+  ok(await ev(() => OXE.getTransition(App.S.pkg, OXE.slidePaths(App.S.pkg)[1]).type === 'fade'), 'ulangi mengembalikan perubahan');
 
-  // gandakan dan hapus slide lewat menu
-  await page.click('#btnMenu'); await sleep(100); await (await page.$$('#sheet .item'))[0].click(); await sleep(200);
-  ok((await nSlides()) === 4, 'slide digandakan');
-  await page.click('#btnMenu'); await sleep(100); await (await page.$$('#sheet .item'))[1].click(); await sleep(200);
-  ok((await nSlides()) === 3, 'slide dihapus');
+  // ekspor lalu buka ulang
+  const bytes = await ev(() => OXE.exportBytes(App.S.pkg).then((b) => { window.__b = b; return b.length; }));
+  ok(bytes > 10000, 'ekspor menghasilkan berkas pptx (' + bytes + ' bita)');
+  const re = await ev(() => Home.openBytes(window.__b, 'balik').then(() => ({ n: OXE.slidePaths(App.S.pkg).length, t: App.S.pkg.xml(OXE.slidePaths(App.S.pkg)[0]).documentElement.textContent })));
+  ok(re.n === 2 && /Halo My Slide/.test(re.t), 'berkas hasil ekspor terbuka lagi dengan isi sama');
 
-  // catatan
-  await page.click('#btnNotes'); await sleep(100);
-  await page.type('#sheet textarea', 'Ingat bahas anggaran');
-  await (await page.$('#sheet .acts .btn')).click(); await sleep(200);
-  ok(await page.evaluate(() => window.__myslide.deck.slides[window.__myslide.deck.slides.length > 0 ? 3 - 1 : 0].notes.length > 0 || window.__myslide.deck.slides.some((s) => s.notes)), 'catatan pembicara tersimpan');
+  // tutup, berkas muncul di daftar terbaru, buka dari daftar
+  await ev(() => App.closeDoc()); await sleep(800);
+  ok((await ev(() => document.querySelectorAll('#fileList .frow').length)) >= 1, 'berkas muncul di daftar terbaru');
+  await page.screenshot({ path: out + '/' + tag + '-04-daftar.png' });
+  await ev(() => document.querySelector('#fileList .frow').click()); await sleep(1500);
+  ok(await ev(() => !!App.S.pkg && OXE.slidePaths(App.S.pkg).length >= 1), 'membuka berkas dari daftar terbaru');
 
-  // gambar lewat pemilih berkas
-  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FAP5FDvcfRYWgAAAAAElFTkSuQmCC';
-  await page.evaluate((b) => {
-    window.Native.openFile = () => Promise.resolve({ name: 'a.png', mime: 'image/png', bytes: Uint8Array.from(atob(b), (c) => c.charCodeAt(0)) });
-  }, png);
-  await page.click('[data-ins=image]'); await sleep(500);
-  ok(await page.evaluate(() => window.__myslide.deck.slides.some((s) => s.els.some((e) => e.t === 'image'))), 'gambar disisipkan');
-  await page.click('#pDone');
+  // pptx dari luar (dibuat pptxgenjs)
+  const b64 = fs.readFileSync(path.join(__dirname, 'data', 'contoh-luar.pptx')).toString('base64');
+  await ev(() => App.closeDoc()); await sleep(500);
+  await ev(async (b) => { await Home.openBytes(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)), 'luar'); }, b64); await sleep(1500);
+  ok((await nSl()) === 3, 'pptx dari luar terbuka dengan tiga slide');
+  ok(await ev(() => /Laporan Tahunan 2026/.test(document.getElementById('stage').textContent)), 'teks pptx luar tampil');
+  await ev(() => App.showSlide(1, true)); await sleep(500);
+  ok(await ev(() => document.querySelectorAll('#stage svg rect').length >= 4), 'bagan pptx luar tampil sebagai batang');
+  await page.screenshot({ path: out + '/' + tag + '-05-luar.png' });
+  await ev(() => App.showSlide(2, true)); await sleep(500);
+  ok(await ev(() => document.querySelectorAll('#stage table').length === 1 && !!document.querySelector('#stage svg image')), 'tabel dan gambar pptx luar tampil');
 
-  // muat ulang, data harus tetap ada
-  await page.evaluate(() => window.onAndroidPause());
-  await page.reload({ waitUntil: 'load' }); await sleep(400);
-  ok((await nDecks()) === 1, 'setelah muat ulang presentasi masih ada');
-  const nm = await page.$eval('#decks .nm', (e) => e.textContent);
-  ok(nm === 'Rapat Proyek', 'nama presentasi tersimpan');
-  await page.screenshot({ path: out + '/04-beranda-isi.png' });
+  // tombol kembali
+  await ev(() => App.select([]));   const bk = await ev(() => window.onAndroidBack()); await sleep(600);
+  ok(bk === true && (await ev(() => document.getElementById('editor').hidden)), 'tombol kembali menutup penyunting ke beranda');
+  ok((await ev(() => [...document.querySelectorAll('#fileList .fname b')].some((b) => /luar/.test(b.textContent)))), 'pptx dari luar tercatat di daftar terbaru');
 
-  // buka lagi, mode presentasi
-  await page.click('#decks .card'); await sleep(300);
-  await page.screenshot({ path: out + '/05-editor-isi.png' });
-  await page.click('#btnPresent'); await sleep(300);
-  ok(await page.$eval('#present', (e) => !e.classList.contains('hidden')), 'mode presentasi terbuka');
-  await page.keyboard.press('ArrowRight'); await sleep(300);
-  ok((await page.$eval('#pinfo', (e) => e.textContent)).indexOf('2 dari') === 0, 'panah kanan pindah slide');
-  await page.screenshot({ path: out + '/06-presentasi.png' });
-  ok(await page.evaluate(() => window.onAndroidBack()), 'tombol kembali menutup presentasi');
-  ok(await page.$eval('#present', (e) => e.classList.contains('hidden')), 'presentasi tertutup');
-
-  // ekspor pptx
-  const cap = await page.evaluate(() => new Promise((res) => {
-    window.Native.saveFile = (n, m, d) => { res({ n: n, len: d.length, sig: String.fromCharCode(d[0], d[1]) }); return Promise.resolve(n); };
-    window.__myslide.exportPptx();
-    setTimeout(() => res(null), 8000);
-  }));
-  ok(cap && cap.sig === 'PK' && cap.len > 5000, 'ekspor .pptx menghasilkan berkas zip ' + (cap ? cap.len + ' bita' : ''));
-  // simpan pptx untuk pemeriksaan luar
-  await page.evaluate(() => new Promise((res) => {
-    window.Native.saveFile = (n, m, d) => { window.__pptxB64 = btoa(String.fromCharCode.apply(null, d.subarray(0, d.length))); res(); return Promise.resolve(n); };
-    window.__myslide.exportPptx(); setTimeout(res, 6000);
-  }));
-  const b64 = await page.evaluate(() => window.__pptxB64);
-  if (b64) require('fs').writeFileSync(out + '/hasil.pptx', Buffer.from(b64, 'base64'));
-
-  // cadangan JSON, hapus, impor
-  await page.evaluate(() => window.onAndroidBack()); await sleep(200); // kembali ke beranda
-  const bk = await page.evaluate(() => new Promise((res) => {
-    window.Native.saveFile = (n, m, d) => { res(d); return Promise.resolve(n); };
-    document.querySelector('#decks .more').click();
-    setTimeout(() => { document.querySelectorAll('#sheet .item')[2].click(); }, 100);
-  }));
-  ok(typeof bk === 'string' && bk.indexOf('myslide') > 0, 'cadangan JSON dibuat');
-  await page.evaluate(() => { document.querySelector('#decks .more').click(); setTimeout(() => document.querySelectorAll('#sheet .item')[3].click(), 100); });
-  await sleep(400);
-  ok((await nDecks()) === 0, 'presentasi dihapus');
-  await page.evaluate((s) => { window.Native.openFile = () => Promise.resolve({ name: 'c.json', mime: 'application/json', bytes: new TextEncoder().encode(s) }); document.getElementById('btnImport').click(); }, bk);
-  await sleep(500);
-  ok((await nDecks()) === 1, 'impor cadangan memulihkan presentasi');
+  // berkas bukan pptx ditolak ramah
+  await ev(() => Home.openBytes(new Uint8Array([1, 2, 3, 4, 5]), 'rusak.pptx')); await sleep(400);
+  ok(await ev(() => !document.getElementById('modal').hidden), 'berkas rusak menampilkan pesan, bukan crash');
 };

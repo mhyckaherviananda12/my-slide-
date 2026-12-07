@@ -2,5 +2,5 @@
 <resources>
     <color name="latar">#FFF4EF</color>
     <color name="aksen">#D35230</color>
-    <color name="ikon_latar">#D35230</color>
+    <color name="ikon_latar">#FFF4EF</color>
 </resources>

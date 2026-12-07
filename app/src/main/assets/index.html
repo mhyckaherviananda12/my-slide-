@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<title>My Slide</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- Beranda -->
+  <section id="home" class="view">
+    <header class="bar">
+      <div class="logo" aria-hidden="true"><i></i></div>
+      <h1>My Slide</h1>
+      <span class="grow"></span>
+      <button class="btn" id="btnImport">Buka cadangan</button>
+    </header>
+    <div class="homebody">
+      <h2>Mulai presentasi baru</h2>
+      <div id="themes" class="themes"></div>
+      <h2>Presentasi kamu</h2>
+      <div id="decks" class="decks"></div>
+    </div>
+  </section>
+
+  <!-- Penyunting -->
+  <section id="editor" class="view hidden">
+    <header class="bar">
+      <button class="icon" id="btnBack" aria-label="Kembali">&#8592;</button>
+      <input id="deckTitle" class="title" aria-label="Judul presentasi" maxlength="80">
+      <span class="grow"></span>
+      <button class="icon" id="btnUndo" aria-label="Urungkan">&#8630;</button>
+      <button class="icon" id="btnRedo" aria-label="Ulangi">&#8631;</button>
+      <button class="btn primary" id="btnPresent">Presentasikan</button>
+      <button class="icon" id="btnMenu" aria-label="Menu">&#8942;</button>
+    </header>
+    <div class="edbody">
+      <aside id="panel" aria-label="Daftar slide">
+        <div id="thumbs"></div>
+        <button class="btn addslide" id="btnAddSlide">+ Slide</button>
+      </aside>
+      <main id="stagewrap">
+        <div id="stage"><div id="slide"></div></div>
+      </main>
+    </div>
+    <footer id="tools">
+      <div class="row" id="rowInsert">
+        <button class="tool" data-ins="text"><b>T</b><span>Teks</span></button>
+        <button class="tool" data-ins="shape"><b>&#9650;</b><span>Bentuk</span></button>
+        <button class="tool" data-ins="image"><b>&#9635;</b><span>Gambar</span></button>
+        <button class="tool" id="btnBg"><b>&#9632;</b><span>Latar</span></button>
+        <button class="tool" id="btnLayout"><b>&#9638;</b><span>Tata letak</span></button>
+        <button class="tool" id="btnNotes"><b>&#9998;</b><span>Catatan</span></button>
+      </div>
+      <div class="row hidden" id="rowProps">
+        <button class="tool" id="pSmall"><b>A-</b><span>Kecil</span></button>
+        <button class="tool" id="pBig"><b>A+</b><span>Besar</span></button>
+        <button class="tool" id="pBold"><b>B</b><span>Tebal</span></button>
+        <button class="tool" id="pItalic"><b><i>I</i></b><span>Miring</span></button>
+        <button class="tool" id="pAlign"><b>&#8801;</b><span>Rata</span></button>
+        <button class="tool" id="pColor"><b>A</b><span>Warna teks</span></button>
+        <button class="tool" id="pFill"><b>&#9650;</b><span>Isi</span></button>
+        <button class="tool" id="pDup"><b>&#10064;</b><span>Gandakan</span></button>
+        <button class="tool" id="pFront"><b>&#8679;</b><span>Ke depan</span></button>
+        <button class="tool danger" id="pDel"><b>&#10005;</b><span>Hapus</span></button>
+        <button class="tool" id="pDone"><b>&#10003;</b><span>Selesai</span></button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- Presentasi layar penuh -->
+  <section id="present" class="hidden">
+    <div id="pstage"><div id="pslide"></div></div>
+    <div id="pinfo"></div>
+    <button class="icon" id="pExit" aria-label="Keluar">&#10005;</button>
+  </section>
+</div>
+
+<div id="sheet" class="hidden" role="dialog"></div>
+<div id="toastbox"></div>
+<div id="printArea"></div>
+<script src="js/diag.js"></script>
+<script src="js/bridge.js"></script>
+<script src="lib/pptxgen.bundle.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

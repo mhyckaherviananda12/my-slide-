@@ -92,6 +92,13 @@ module.exports = async (page, catat, out) => {
   ok(more.shadow && more.group && more.ungroup, 'efek bayangan, grup, dan lepas grup bekerja');
   ok(more.replace, 'ganti teks bekerja');
   ok(more.hf, 'header dan footer menambah tanggal, footer, dan nomor slide');
+  // komentar, video, dan efek tambahan
+  const ex = await ev(() => { const S = App.S, E = OXE, X2 = OXEX, path = E.slidePaths(S.pkg)[S.cur], r = {};
+    App.mutate(() => { X2.addComment(S.pkg, path, 'Cek ini', 'Penguji', 10, 10); }); r.cm = X2.getComments(S.pkg, path).length === 1 && S.pkg.has('ppt/commentAuthors.xml');
+    const L = App.shapes().filter((n) => !OX.phOf(n) && n.localName === 'sp'); if (L.length) { App.select([L[0]]); App.setEffect('reflection', '<a:reflection blurRad="6350" stA="52000" endA="300" endPos="55000" dist="0" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/>'); r.refl = /<a:reflection/.test(OXC.ser(L[0])); } else r.refl = true;
+    App.mutate(() => { X2.deleteComment(S.pkg, path, X2.getComments(S.pkg, path)[0].node); }); r.cmDel = X2.getComments(S.pkg, path).length === 0; return r; });
+  ok(ex.cm && ex.cmDel, 'komentar dibuat dan dihapus');
+  ok(ex.refl, 'efek pantulan tersimpan');
   // tombol kembali
   await ev(() => App.select([]));   const bk = await ev(() => window.onAndroidBack()); await sleep(600);
   ok(bk === true && (await ev(() => document.getElementById('editor').hidden)), 'tombol kembali menutup penyunting ke beranda');

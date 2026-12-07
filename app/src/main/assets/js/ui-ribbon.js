@@ -253,7 +253,7 @@
   }
 
   // ---------- perakitan ----------
-  var ORDER = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['design', 'Design'], ['trans', 'Transitions'], ['anim', 'Animations'], ['show', 'Slide Show'], ['view', 'View'], ['table', 'Table']];
+  var ORDER = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['design', 'Design'], ['trans', 'Transitions'], ['anim', 'Animations'], ['show', 'Slide Show'], ['review', 'Review'], ['view', 'View'], ['table', 'Table']];
   var built = {};
   function buildTabs() {
     var row2 = $('tabRow'); row2.innerHTML = '';

@@ -68,10 +68,10 @@
     mkSlideXmlHolder.xml = C.ser(pkg.xml(src));
     var lay = pkg.relOfType(src, 'slideLayout')[0].target;
     registerSlide(pkg, path, lay, idx);
-    pkg.rels(src).forEach(function (r) { if (/slideLayout|notesSlide/.test(r.type)) return; var nid = pkg.addRel(path, r.type.split('/').pop(), r.ext ? r.target : r.target, r.ext); pkg._relMap = pkg._relMap || {}; });
+    pkg.rels(src).forEach(function (r) { if (/slideLayout|notesSlide|comments/.test(r.type)) return; var nid = pkg.addRel(path, r.type.split('/').pop(), r.ext ? r.target : r.target, r.ext); pkg._relMap = pkg._relMap || {}; });
     // ID relasi baru harus sama dengan lama agar r:embed tetap sah, jadi sinkronkan ulang
     var sd = pkg.xml(path), old = pkg.rels(src), nu = pkg.rels(path).filter(function (r) { return !/slideLayout/.test(r.type); });
-    var map = {}; old.filter(function (r) { return !/slideLayout|notesSlide/.test(r.type); }).forEach(function (r, i) { if (nu[i]) map[r.id] = nu[i].id; });
+    var map = {}; old.filter(function (r) { return !/slideLayout|notesSlide|comments/.test(r.type); }).forEach(function (r, i) { if (nu[i]) map[r.id] = nu[i].id; });
     var all = sd.getElementsByTagName('*');
     for (var i = 0; i < all.length; i++) { var el = all[i]; for (var k = 0; k < el.attributes.length; k++) { var a = el.attributes[k]; if (a.namespaceURI === NS.r && map[a.value]) a.value = map[a.value]; } }
     pkg.touch(sd);
@@ -459,7 +459,7 @@
   }
 
   // ---------- riwayat ----------
-  var HIST_RE = /^(ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|\[Content_Types\]\.xml|ppt\/slides\/.*|ppt\/notesSlides\/.*|ppt\/notesMasters\/.*|ppt\/theme\/.*|ppt\/slideMasters\/slideMaster\d+\.xml)$/;
+  var HIST_RE = /^(ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|\[Content_Types\]\.xml|ppt\/slides\/.*|ppt\/notesSlides\/.*|ppt\/comments\/.*|ppt\/commentAuthors\.xml|ppt\/notesMasters\/.*|ppt\/theme\/.*|ppt\/slideMasters\/slideMaster\d+\.xml)$/;
   function snapshot(pkg) { var s = { docs: {}, tv: pkg.themeVer || 0 }; Object.keys(pkg.text).forEach(function (p) { if (HIST_RE.test(p) && !pkg.docs[p]) s.docs[p] = pkg.text[p]; }); Object.keys(pkg.docs).forEach(function (p) { if (HIST_RE.test(p)) s.docs[p] = C.ser(pkg.docs[p]); }); return s; }
   function restore(pkg, s) {
     Object.keys(pkg.docs).concat(Object.keys(pkg.text)).forEach(function (p) { if (HIST_RE.test(p) && !(p in s.docs)) { delete pkg.docs[p]; delete pkg.dirty[p]; pkg.zip.remove(p); delete pkg.text[p]; } });
@@ -492,5 +492,5 @@
   g.OXE = { newDeck: newDeck, slideEntries: slideEntries, slidePaths: slidePaths, layouts: layouts, layoutName: layoutName, addSlide: addSlide, duplicateSlide: duplicateSlide, deleteSlide: deleteSlide, moveSlide: moveSlide, setLayout: setLayout,
     xfOf: xfOf, setXfrm: setXfrm, addTextBox: addTextBox, addShape: addShape, addPicture: addPicture, addTable: addTable, tableOp: tableOp, tableSize: tableSize, removeNode: removeNode, duplicateNode: duplicateNode, reorder: reorder, setFill: setFill, setLine: setLine, setBackground: setBackground,
     fmtRun: fmtRun, fmtPara: fmtPara, formatShape: formatShape, runsInRange: runsInRange, paragraphsOf: paragraphsOf, runsOf: runsOf, commitBox: commitBox, getNotes: getNotes, setNotes: setNotes, getTransition: getTransition, setTransition: setTransition,
-    SCHEMES: SCHEMES, setThemeColors: setThemeColors, setThemeFonts: setThemeFonts, setMasterBackground: setMasterBackground, setBackgroundStyle: setBackgroundStyle, setSlideSize: setSlideSize, snapshot: snapshot, restore: restore, putOrdered: putOrdered, ORD_R: ORD_R, ORD_SP: ORD_SP, FILLN: FILLN, ORD_P: ORD_P, exportBytes: exportBytes, nextShapeId: nextShapeId, tree: tree };
+    SCHEMES: SCHEMES, setThemeColors: setThemeColors, setThemeFonts: setThemeFonts, setMasterBackground: setMasterBackground, setBackgroundStyle: setBackgroundStyle, setSlideSize: setSlideSize, addNode: addNode, snapshot: snapshot, restore: restore, putOrdered: putOrdered, ORD_R: ORD_R, ORD_SP: ORD_SP, FILLN: FILLN, ORD_P: ORD_P, exportBytes: exportBytes, nextShapeId: nextShapeId, tree: tree };
 })(window);

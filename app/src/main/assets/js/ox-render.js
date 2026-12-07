@@ -140,6 +140,16 @@
     list.forEach(function (s) { if (!s) return; var spPr = kid(s, 'spPr'); var l = spPr && kid(spPr, 'ln'); if (l) base = mergeLn(base, l, ctx); });
     return base;
   }
+  function applyEffects(el, sp, ctx, w, h, open) {
+    var svg = el.firstChild; if (!svg || open || !svg.style) return;
+    var flt = [], sh = shapeShadow(sp, ctx), glw = shapeGlow(sp, ctx), ef = pth(sp, 'spPr/effectLst');
+    if (sh) flt.push('drop-shadow(' + f2(sh.x) + 'px ' + f2(sh.y) + 'px ' + f2(sh.blur / 2) + 'px ' + C.css(sh.c) + ')');
+    if (glw) { flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); }
+    var bv = pth(sp, 'spPr/sp3d/bevelT'); if (bv) { var bw = Math.max(1, Math.min(5, e2p(atn(bv, 'w', 76200)) / 2.5)); flt.push('drop-shadow(' + f2(-bw) + 'px ' + f2(-bw) + 'px 0 rgba(255,255,255,.45))'); flt.push('drop-shadow(' + f2(bw) + 'px ' + f2(bw) + 'px 0 rgba(0,0,0,.25))'); }
+    var se = ef && kid(ef, 'softEdge'); if (se) flt.push('blur(' + f2(Math.max(0.5, Math.min(e2p(atn(se, 'rad', 0)) / 2, Math.min(w, h) / 5))) + 'px)');
+    if (flt.length) svg.style.filter = flt.join(' ');
+    var rf = ef && kid(ef, 'reflection'); if (rf) { var end = Math.round(atn(rf, 'endPos', 35000) / 1000); svg.style.webkitBoxReflect = 'below 1px linear-gradient(transparent ' + (100 - end) + '%, rgba(255,255,255,.4))'; }
+  }
   function shapeGlow(sp, ctx) {
     var spPr = kid(sp, 'spPr'), ef = spPr && kid(spPr, 'effectLst'), gl = ef && kid(ef, 'glow'); if (!gl) return null;
     var c = C.colorChild(gl, ctx); return c ? { rad: e2p(atn(gl, 'rad', 0)), c: c } : null;
@@ -454,11 +464,11 @@
         // setiap path kustom dapat berbeda isian, gambar ulang terpisah bila perlu
       }
       el.innerHTML = '<svg class="geo" width="' + f2(Math.max(w, 1)) + '" height="' + f2(Math.max(h, 1)) + '" viewBox="0 0 ' + f2(Math.max(w, 1)) + ' ' + f2(Math.max(h, 1)) + '" overflow="visible"><defs>' + defs.join('') + '</defs>' + (ctxp._extra || '') + '<path d="' + geo.d + '" ' + fa + ' ' + la + evenodd + '/></svg>';
-      var sh = shapeShadow(sp, ctx);
-      var flt = []; if (sh && !open) flt.push('drop-shadow(' + f2(sh.x) + 'px ' + f2(sh.y) + 'px ' + f2(sh.blur / 2) + 'px ' + C.css(sh.c) + ')');
-      var glw = shapeGlow(sp, ctx); if (glw && !open) { flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); }
-      if (flt.length) el.firstChild.style.filter = flt.join(' ');
     }
+    applyEffects(el, sp, ctx, w, h, open);
+    var avn = isPic && pth(sp, 'nvPicPr/nvPr'), avf = avn && (kid(avn, 'videoFile') || kid(avn, 'audioFile'));
+    if (avf) { var avr = ctx.pkg.relBy(ctx.path, avf.getAttributeNS(C.NSMAP.r, 'link')); if (avr && !avr.ext) { el.setAttribute('data-av', avf.localName === 'videoFile' ? 'video' : 'audio'); el.setAttribute('data-avpath', avr.target); el.classList.add('av'); } }
+    var rot3 = pth(sp, 'spPr/scene3d/camera/rot'); if (rot3) { var d3 = function (k) { var v = atn(rot3, k, 0) / 60000; return v > 180 ? v - 360 : v; }; var t3 = 'perspective(1100px) rotateX(' + f2(-d3('lat')) + 'deg) rotateY(' + f2(d3('lon')) + 'deg)'; s.transform = (s.transform ? s.transform + ' ' : '') + t3; }
     // teks
     var ph = phOf(sp), isPlaceholderEmpty = ph && textEmpty(sp);
     if (!isPic && kid(sp, 'txBody')) {

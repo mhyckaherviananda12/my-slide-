@@ -1,0 +1,126 @@
+// Extra OOXML features: video and audio, legacy comments, replace across runs, 3-D settings.
+(function (g) {
+  'use strict';
+  var C = g.OXC, E = g.OXE, X = g.OX, kid = C.kid, kids = C.kids, at = C.at, atn = C.atn;
+  var NS_P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
+  var CT = 'application/vnd.openxmlformats-officedocument.presentationml.';
+  var MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac' };
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function freePath(pkg, dir, base, ext) { var i = 1, p; do { p = dir + '/' + base + i + '.' + ext; i++; } while (pkg.has(p)); return p; }
+
+  // ---------- video and audio ----------
+  // kind is 'video' or 'audio'; poster is PNG bytes shown when the media is not playing
+  function addMedia(pkg, slidePath, kind, bytes, ext, poster, x, y, cx, cy) {
+    ext = (ext || (kind === 'video' ? 'mp4' : 'mp3')).toLowerCase();
+    var mp = freePath(pkg, 'ppt/media', 'media', ext), pp = freePath(pkg, 'ppt/media', 'image', 'png');
+    pkg.zip.file(mp, bytes); pkg.ensureDefault(ext, MIME[ext] || (kind === 'video' ? 'video/mp4' : 'audio/mpeg'));
+    pkg.zip.file(pp, poster); pkg.ensureDefault('png', 'image/png');
+    var rl = pkg.addRel(slidePath, kind, mp), rm = pkg.addRel(slidePath, 'media', mp), ri = pkg.addRel(slidePath, 'image', pp);
+    var d = pkg.xml(slidePath), id = E.nextShapeId(d), nm = (kind === 'video' ? 'Video ' : 'Audio ') + (id - 1);
+    var xml = '<p:pic><p:nvPicPr><p:cNvPr id="' + id + '" name="' + nm + '"><a:hlinkClick r:id="" action="ppaction://media"/></p:cNvPr><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr><a:' + kind + 'File r:link="' + rl + '"/>' +
+      '<p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="' + rm + '"/></p:ext></p:extLst></p:nvPr></p:nvPicPr>' +
+      '<p:blipFill><a:blip r:embed="' + ri + '"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><a:ext cx="' + Math.round(cx) + '" cy="' + Math.round(cy) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+    return E.addNode(pkg, slidePath, xml);
+  }
+  // blob URL of the media of a rendered .shp element, calls back with (url)
+  function mountMedia(root, pkg) {
+    var els = root.querySelectorAll('[data-av]');
+    Array.prototype.forEach.call(els, function (el) {
+      var kind = el.getAttribute('data-av'), path = el.getAttribute('data-avpath'); if (!path || el.querySelector('video,audio')) return;
+      var m = document.createElement(kind); m.className = 'mediaEl'; m.controls = true; m.setAttribute('playsinline', ''); m.preload = 'metadata';
+      m.style.cssText = kind === 'video' ? 'position:absolute;left:0;top:0;width:100%;height:100%;background:#000;object-fit:contain' : 'position:absolute;left:0;right:0;bottom:0;width:100%;height:32px';
+      ['pointerdown', 'pointerup', 'click'].forEach(function (ev) { m.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      el.appendChild(m); pkg.mediaUrl(path, function (u) { m.src = u; });
+    });
+  }
+
+  // ---------- comments (legacy format, read by every PowerPoint version) ----------
+  var AUTH = 'ppt/commentAuthors.xml';
+  function commentAuthors(pkg, name, initials, create) {
+    var d = pkg.xml(AUTH);
+    if (!d) {
+      if (!create) return null;
+      pkg.addPart(AUTH, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:cmAuthorLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="' + NS_P + '"/>', CT + 'commentAuthors+xml');
+      pkg.addRel('ppt/presentation.xml', 'commentAuthors', AUTH); d = pkg.xml(AUTH);
+    }
+    var root = d.documentElement, a = kids(root, 'cmAuthor').filter(function (x) { return at(x, 'name') === name; })[0];
+    if (!a && create) {
+      var ids = kids(root, 'cmAuthor').map(function (x) { return atn(x, 'id', 0); }), id = ids.length ? Math.max.apply(null, ids) + 1 : 0;
+      a = C.fromXml(d, '<p:cmAuthor id="' + id + '" name="' + esc(name) + '" initials="' + esc(initials) + '" lastIdx="0" clrIdx="' + (id % 8) + '"/>'); root.appendChild(a);
+    }
+    pkg.touch(d); return a;
+  }
+  function commentsPath(pkg, slidePath, create) {
+    var r = pkg.relOfType(slidePath, 'comments')[0]; if (r) return r.target;
+    if (!create) return null;
+    var p = freePath(pkg, 'ppt/comments', 'comment', 'xml');
+    pkg.addPart(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:cmLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="' + NS_P + '"/>', CT + 'comments+xml');
+    pkg.addRel(slidePath, 'comments', p); return p;
+  }
+  function authorOf(pkg, id) { var d = pkg.xml(AUTH), r = null; if (d) kids(d.documentElement, 'cmAuthor').forEach(function (a) { if (atn(a, 'id', -1) === id) r = a; }); return r; }
+  function getComments(pkg, slidePath) {
+    var p = commentsPath(pkg, slidePath, false), d = p && pkg.xml(p); if (!d) return [];
+    return kids(d.documentElement, 'cm').map(function (c) {
+      var pos = kid(c, 'pos'), tx = kid(c, 'text'), au = authorOf(pkg, atn(c, 'authorId', 0));
+      return { node: c, author: au ? at(au, 'name') : 'Author', initials: au ? at(au, 'initials') : 'A', dt: at(c, 'dt', ''), text: tx ? tx.textContent : '', x: pos ? atn(pos, 'x', 0) : 0, y: pos ? atn(pos, 'y', 0) : 0 };
+    });
+  }
+  function addComment(pkg, slidePath, text, author, x, y) {
+    author = author || 'Author'; var ini = (author.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'A').slice(0, 3);
+    var a = commentAuthors(pkg, author, ini, true), p = commentsPath(pkg, slidePath, true), d = pkg.xml(p), idx = atn(a, 'lastIdx', 0) + 1;
+    a.setAttribute('lastIdx', idx); pkg.touch(a);
+    var dt = new Date().toISOString().replace('Z', '');
+    var c = C.fromXml(d, '<p:cm authorId="' + atn(a, 'id', 0) + '" dt="' + dt + '" idx="' + idx + '"><p:pos x="' + Math.round(x) + '" y="' + Math.round(y) + '"/><p:text>' + esc(text) + '</p:text></p:cm>');
+    d.documentElement.appendChild(c); pkg.touch(d); return c;
+  }
+  function setCommentText(pkg, node, text) { var t = kid(node, 'text'); if (t) t.textContent = text; pkg.touch(node.ownerDocument); }
+  function deleteComment(pkg, slidePath, node) {
+    var d = node.ownerDocument; node.parentNode.removeChild(node); pkg.touch(d);
+    if (!kids(d.documentElement, 'cm').length) {
+      var p = commentsPath(pkg, slidePath, false), r = pkg.relOfType(slidePath, 'comments')[0];
+      if (r) pkg.removeRel(slidePath, r.id); if (p) pkg.removePart(p);
+    }
+  }
+
+  // ---------- replace across runs ----------
+  function replaceText(pkg, find, rep, matchCase, onlyPath) {
+    if (!find) return 0; var n = 0, re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'g' : 'gi');
+    (onlyPath ? [onlyPath] : E.slidePaths(pkg)).forEach(function (path) {
+      var d = pkg.xml(path), changed = false;
+      Array.prototype.forEach.call(d.getElementsByTagNameNS(C.NSMAP.a, 'p'), function (p) {
+        var runs = kids(p).filter(function (r) { return r.localName === 'r' && kid(r, 't'); }).map(function (r) { return kid(r, 't'); });
+        if (!runs.length) return; var texts = runs.map(function (t) { return t.textContent; }), full = texts.join(''), m, ms = [];
+        re.lastIndex = 0; while ((m = re.exec(full))) { if (!m[0].length) { re.lastIndex++; continue; } ms.push({ s: m.index, e: m.index + m[0].length }); }
+        if (!ms.length) return;
+        var starts = [], acc = 0; texts.forEach(function (t) { starts.push(acc); acc += t.length; });
+        for (var k = ms.length - 1; k >= 0; k--) {
+          var s = ms[k].s, e = ms[k].e, first = -1, last = -1;
+          for (var i = 0; i < texts.length; i++) { var a0 = starts[i], a1 = starts[i] + texts[i].length; if (first < 0 && s < a1 && s >= a0) first = i; if (e > a0 && e <= a1) last = i; }
+          if (first < 0 || last < 0) continue;
+          if (first === last) texts[first] = texts[first].slice(0, s - starts[first]) + rep + texts[first].slice(e - starts[first]);
+          else {
+            texts[first] = texts[first].slice(0, s - starts[first]) + rep;
+            for (var j = first + 1; j < last; j++) texts[j] = '';
+            texts[last] = texts[last].slice(e - starts[last]);
+          }
+          n++; changed = true;
+        }
+        runs.forEach(function (t, i) { t.textContent = texts[i]; });
+        runs.forEach(function (t, i) { if (texts[i] === '' && runs.length > 1) { var r = t.parentNode; if (r.parentNode) r.parentNode.removeChild(r); } });
+      });
+      if (changed) pkg.touch(d);
+    });
+    return n;
+  }
+
+  // ---------- helper to put arbitrary spPr children ----------
+  function setSpEl(pkg, sp, name, xml) {
+    var pr = kid(sp, 'spPr'); if (!pr) return; var d = sp.ownerDocument;
+    kids(pr, name).forEach(function (c) { pr.removeChild(c); });
+    if (xml) E.putOrdered(pr, C.fromXml(d, xml), E.ORD_SP);
+    pkg.touch(d);
+  }
+
+  g.OXEX = { addMedia: addMedia, mountMedia: mountMedia, getComments: getComments, addComment: addComment, setCommentText: setCommentText, deleteComment: deleteComment, replaceText: replaceText, setSpEl: setSpEl, MIME: MIME };
+  g.mountMedia = mountMedia;
+})(window);

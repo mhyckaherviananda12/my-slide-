@@ -8,7 +8,7 @@
     var st = $('showStage'), w = U.el('div', 'shwrap'), p = E.slidePaths(S.pkg)[i], r = X.renderSlide(S.pkg, p, { slideNo: i + 1 });
     var vw = innerWidth, vh = innerHeight, k = Math.min(vw / r.w, vh / r.h), W = r.w * k, H = r.h * k;
     w.style.cssText = 'left:' + (vw - W) / 2 + 'px;top:' + (vh - H) / 2 + 'px;width:' + W + 'px;height:' + H + 'px';
-    r.root.style.transform = 'scale(' + k + ')'; w.appendChild(r.root); X.hydrate(r.root, S.pkg); st.appendChild(w);
+    r.root.style.transform = 'scale(' + k + ')'; w.appendChild(r.root); X.hydrate(r.root, S.pkg); st.appendChild(w); if (g.mountMedia) g.mountMedia(w, S.pkg);
     if (sh && !sh.preview) { var al = E.getAnims(S.pkg, p).list; if (al.length) { w.__fx = g.FX.prepare(w, al); if (restore) g.FX.applyState(w.__fx, restore); } }
     return w;
   }
@@ -49,7 +49,7 @@
   var sx = 0, sy = 0, st0 = 0;
   $('show').addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; st0 = Date.now(); });
   $('show').addEventListener('pointerup', function (e) {
-    if (!sh || e.target.closest('#showHud')) return; var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!sh || e.target.closest('#showHud') || e.target.closest('.mediaEl')) return; var dx = e.clientX - sx, dy = e.clientY - sy;
     if (sh.ended) { endShow(); return; }
     var t = tOf(sh.vis[sh.pos]);
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? 1 : -1); return; }

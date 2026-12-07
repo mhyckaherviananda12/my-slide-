@@ -83,7 +83,7 @@
     var ids = kids(d.documentElement).map(function (r) { return +(at(r, 'Id', 'rId0').replace(/\D/g, '')) || 0; });
     var id = 'rId' + (Math.max.apply(null, ids.concat([0])) + 1);
     var rel = d.createElementNS(NSMAP.rel, 'Relationship');
-    rel.setAttribute('Id', id); rel.setAttribute('Type', RT + type);
+    rel.setAttribute('Id', id); rel.setAttribute('Type', type === 'media' ? 'http://schemas.microsoft.com/office/2007/relationships/media' : RT + type);
     var rt = ext ? target : relativeTo(part, target);
     rel.setAttribute('Target', rt); if (ext) rel.setAttribute('TargetMode', 'External');
     d.documentElement.appendChild(rel); this.touch(d);

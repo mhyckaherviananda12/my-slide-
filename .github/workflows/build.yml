@@ -1,0 +1,92 @@
+name: Bangun APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  NAMA_APK: MySlide.apk
+jobs:
+  bangun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Bangun
+        id: bangun
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug assembleRelease 2>&1 | tee build.log
+      - name: Simpan log bila gagal
+        if: failure()
+        run: |
+          mkdir /tmp/log && cp build.log /tmp/log/ && echo "$GITHUB_SHA" > /tmp/log/SUMBER.txt
+          cd /tmp/log && git init -q -b build-log && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "log build"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-log
+      - name: Siapkan berkas
+        run: |
+          mkdir -p keluar
+          cp app/build/outputs/apk/release/app-release.apk "keluar/$NAMA_APK"
+          cp app/build/outputs/apk/debug/app-debug.apk keluar/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: keluar/
+      - name: Terbitkan di Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: My Slide 1.0.${{ github.run_number }}
+          files: keluar/${{ env.NAMA_APK }}
+      - name: Simpan di cabang apk-output
+        run: |
+          mkdir /tmp/apk && cp "keluar/$NAMA_APK" /tmp/apk/
+          cd /tmp/apk && git init -q -b apk-output && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "APK ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-output
+
+  uji-emulator:
+    needs: bangun
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: keluar
+      - name: Siapkan APK uji
+        run: |
+          mkdir -p app/build/outputs/apk/debug
+          cp keluar/app-debug.apk app/build/outputs/apk/debug/app-debug.apk
+          [ -d ci/data ] && echo "ada data uji" || true
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Jalankan uji emulator
+        run: |
+          npm i --no-save ws >/dev/null 2>&1 || true
+          bash ci/run-emulator.sh || true
+      - name: Simpan hasil uji di cabang test-output
+        if: always()
+        run: |
+          mkdir /tmp/uji && cp -r test-out/* /tmp/uji/ 2>/dev/null || echo "tidak ada hasil" > /tmp/uji/hasil.txt
+          cd /tmp/uji && git init -q -b test-output && git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "hasil uji ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" test-output

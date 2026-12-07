@@ -82,6 +82,16 @@ module.exports = async (page, catat, out) => {
     const want = [{ spid: ids[0], k: 'fade', sub: 0, node: 'click', dur: 500, delay: 0 }, { spid: ids[1], k: 'flyIn', sub: 8, node: 'with', dur: 600, delay: 100 }];
     App.mutate(() => E.setAnims(S.pkg, path, want)); const g = E.getAnims(S.pkg, path).list; const r = g.length === 2 && g[0].k === 'fade' && g[1].k === 'flyIn' && g[1].node === 'with'; App.mutate(() => E.setAnims(S.pkg, path, [])); return r; });
   ok(anRes === true, 'animasi tersimpan dan terbaca ulang');
+  // fitur tambahan: efek, grup, ganti teks, header dan footer
+  const more = await ev(() => { const S = App.S, E = OXE; const ps = [E.slidePaths(S.pkg)[S.cur]], r = {};
+    App.mutate(() => { E.addShape(S.pkg, ps[0], 'rect', 500000, 3500000, 1800000, 1200000); E.addShape(S.pkg, ps[0], 'ellipse', 3000000, 3500000, 1800000, 1200000); E.addTextBox(S.pkg, ps[0], 6000000, 3500000, 3000000, 600000, 'alpha beta'); }); App.redrawAll();
+    const L = () => App.shapes().filter((n) => !OX.phOf(n)), a = L(); App.select([a[a.length - 3]]); App.setEffect('outerShdw', App.RB.more.shadowXml(2700000, 'tl')); r.shadow = /outerShdw/.test(OXC.ser(L()[L().length - 3]));
+    App.select(L().slice(-3, -1)); App.group(); r.group = App.shapes().some((n) => n.localName === 'grpSp'); App.ungroup(); r.ungroup = !App.shapes().some((n) => n.localName === 'grpSp');
+    r.replace = App.RB.more.replaceAll('alpha', 'omega', false) >= 1 && App.shapes().some((n) => /omega beta/.test(n.textContent));
+    App.RB.more.applyHF([ps[0]], { dt: true, dtAuto: false, dtText: 'Today', ftr: true, ftText: 'Footer X', num: true }); r.hf = ['Footer X', 'Today', 'slidenum'].every((k) => App.shapes().some((n) => OXC.ser(n).indexOf(k) >= 0)); return r; });
+  ok(more.shadow && more.group && more.ungroup, 'efek bayangan, grup, dan lepas grup bekerja');
+  ok(more.replace, 'ganti teks bekerja');
+  ok(more.hf, 'header dan footer menambah tanggal, footer, dan nomor slide');
   // tombol kembali
   await ev(() => App.select([]));   const bk = await ev(() => window.onAndroidBack()); await sleep(600);
   ok(bk === true && (await ev(() => document.getElementById('editor').hidden)), 'tombol kembali menutup penyunting ke beranda');

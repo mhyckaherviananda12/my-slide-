@@ -140,6 +140,10 @@
     list.forEach(function (s) { if (!s) return; var spPr = kid(s, 'spPr'); var l = spPr && kid(spPr, 'ln'); if (l) base = mergeLn(base, l, ctx); });
     return base;
   }
+  function shapeGlow(sp, ctx) {
+    var spPr = kid(sp, 'spPr'), ef = spPr && kid(spPr, 'effectLst'), gl = ef && kid(ef, 'glow'); if (!gl) return null;
+    var c = C.colorChild(gl, ctx); return c ? { rad: e2p(atn(gl, 'rad', 0)), c: c } : null;
+  }
   function shapeShadow(sp, ctx) {
     var spPr = kid(sp, 'spPr'), ef = spPr && kid(spPr, 'effectLst'), sh = ef && kid(ef, 'outerShdw');
     if (!ef) { var er = styleRef(sp, 'effectRef'); if (er && atn(er, 'idx', 0) > 0) { var te = ctx.theme.effect[atn(er, 'idx', 0) - 1]; var l2 = te && kid(te, 'effectLst'); sh = l2 && kid(l2, 'outerShdw'); if (sh) { var pc = C.colorChild(er, ctx); ctx = cctx(ctx, { phClr: pc && pc.rgb }); } } }
@@ -451,7 +455,9 @@
       }
       el.innerHTML = '<svg class="geo" width="' + f2(Math.max(w, 1)) + '" height="' + f2(Math.max(h, 1)) + '" viewBox="0 0 ' + f2(Math.max(w, 1)) + ' ' + f2(Math.max(h, 1)) + '" overflow="visible"><defs>' + defs.join('') + '</defs>' + (ctxp._extra || '') + '<path d="' + geo.d + '" ' + fa + ' ' + la + evenodd + '/></svg>';
       var sh = shapeShadow(sp, ctx);
-      if (sh && !open) el.firstChild.style.filter = 'drop-shadow(' + f2(sh.x) + 'px ' + f2(sh.y) + 'px ' + f2(sh.blur / 2) + 'px ' + C.css(sh.c) + ')';
+      var flt = []; if (sh && !open) flt.push('drop-shadow(' + f2(sh.x) + 'px ' + f2(sh.y) + 'px ' + f2(sh.blur / 2) + 'px ' + C.css(sh.c) + ')');
+      var glw = shapeGlow(sp, ctx); if (glw && !open) { flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); flt.push('drop-shadow(0 0 ' + f2(glw.rad / 2) + 'px ' + C.css(glw.c) + ')'); }
+      if (flt.length) el.firstChild.style.filter = flt.join(' ');
     }
     // teks
     var ph = phOf(sp), isPlaceholderEmpty = ph && textEmpty(sp);

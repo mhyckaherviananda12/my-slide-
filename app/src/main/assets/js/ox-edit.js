@@ -219,6 +219,7 @@
     if (o.strike != null) rp.setAttribute('strike', o.strike ? 'sngStrike' : 'noStrike');
     if (o.sz != null) rp.setAttribute('sz', Math.round(o.sz * 100));
     if (o.baseline != null) { if (o.baseline) rp.setAttribute('baseline', o.baseline); else rp.removeAttribute('baseline'); }
+    if (o.spc != null) { if (o.spc) rp.setAttribute('spc', Math.round(o.spc)); else rp.removeAttribute('spc'); }
     if (o.cap != null) { if (o.cap) rp.setAttribute('cap', o.cap); else rp.removeAttribute('cap'); }
     if (o.color !== undefined) { if (o.color) putOrdered(rp, solid(d, o.color), ORD_R, FILLN); }
     if (o.hl !== undefined) { kids(rp, 'highlight').forEach(function (c) { rp.removeChild(c); }); if (o.hl) putOrdered(rp, C.fromXml(d, '<a:highlight><a:srgbClr val="' + o.hl + '"/></a:highlight>'), ORD_R); }
@@ -491,5 +492,5 @@
   g.OXE = { newDeck: newDeck, slideEntries: slideEntries, slidePaths: slidePaths, layouts: layouts, layoutName: layoutName, addSlide: addSlide, duplicateSlide: duplicateSlide, deleteSlide: deleteSlide, moveSlide: moveSlide, setLayout: setLayout,
     xfOf: xfOf, setXfrm: setXfrm, addTextBox: addTextBox, addShape: addShape, addPicture: addPicture, addTable: addTable, tableOp: tableOp, tableSize: tableSize, removeNode: removeNode, duplicateNode: duplicateNode, reorder: reorder, setFill: setFill, setLine: setLine, setBackground: setBackground,
     fmtRun: fmtRun, fmtPara: fmtPara, formatShape: formatShape, runsInRange: runsInRange, paragraphsOf: paragraphsOf, runsOf: runsOf, commitBox: commitBox, getNotes: getNotes, setNotes: setNotes, getTransition: getTransition, setTransition: setTransition,
-    SCHEMES: SCHEMES, setThemeColors: setThemeColors, setThemeFonts: setThemeFonts, setMasterBackground: setMasterBackground, setBackgroundStyle: setBackgroundStyle, setSlideSize: setSlideSize, snapshot: snapshot, restore: restore, exportBytes: exportBytes, nextShapeId: nextShapeId, tree: tree };
+    SCHEMES: SCHEMES, setThemeColors: setThemeColors, setThemeFonts: setThemeFonts, setMasterBackground: setMasterBackground, setBackgroundStyle: setBackgroundStyle, setSlideSize: setSlideSize, snapshot: snapshot, restore: restore, putOrdered: putOrdered, ORD_R: ORD_R, ORD_SP: ORD_SP, FILLN: FILLN, ORD_P: ORD_P, exportBytes: exportBytes, nextShapeId: nextShapeId, tree: tree };
 })(window);

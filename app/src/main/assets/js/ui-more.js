@@ -327,7 +327,9 @@
       if (!f) return; if (f.bytes.length > 80 * 1024 * 1024) { U.toast('The file is too large (limit 80 MB)'); return; }
       var ext = (f.name.split('.').pop() || '').toLowerCase(); if (!g.OXEX.MIME[ext] || g.OXEX.MIME[ext].indexOf(kind) !== 0) ext = kind === 'video' ? 'mp4' : 'mp3';
       var W = S.r.ctx.size.cx, H = S.r.ctx.size.cy;
-      var go = function (poster, cx, cy) { toBytes(poster).then(function (pb) { App.addNode(function () { return E.addNode && g.OXEX.addMedia(S.pkg, App.curPath(), kind, f.bytes, ext, pb, (W - cx) / 2, (H - cy) / 2, cx, cy); }); U.toast(kind === 'video' ? 'Video added. It plays in Slide Show.' : 'Audio added. It plays in Slide Show.'); }); };
+      var go = function (poster, cx, cy) { toBytes(poster).then(function (pb) { var nn = App.addNode(function () { return E.addNode && g.OXEX.addMedia(S.pkg, App.curPath(), kind, f.bytes, ext, pb, (W - cx) / 2, (H - cy) / 2, cx, cy); });
+        if (nn) { var sid = X.nvOf(nn) && C.kid(X.nvOf(nn), 'cNvPr').getAttribute('id'), dd = E.getAnims(S.pkg, App.curPath()); if (sid && !dd.other) { dd.list.push({ spid: sid, k: 'media', sub: 0, node: 'click', dur: 1, delay: 0, mo: { loop: false, hide: false, vol: 80, rewind: false } }); App.mutate(function () { E.setAnims(S.pkg, App.curPath(), dd.list); }); App.emit('anim'); } }
+        U.toast(kind === 'video' ? 'Video added. It plays in Slide Show.' : 'Audio added. It plays in Slide Show.'); }); };
       if (kind === 'audio') { audioPoster().then(function (b) { go(b, 822960, 822960); }); return; }
       var url = URL.createObjectURL(new Blob([f.bytes], { type: g.OXEX.MIME[ext] }));
       videoPoster(url).then(function (r) { URL.revokeObjectURL(url); var k = Math.min(W * 0.7 / r.w, H * 0.7 / r.h); go(r.blob, r.w * k, r.h * k); });
@@ -339,13 +341,15 @@
   function curComments() { return g.OXEX.getComments(S.pkg, App.curPath()); }
   function allComments() { var out = []; E.slidePaths(S.pkg).forEach(function (p, i) { g.OXEX.getComments(S.pkg, p).forEach(function (c) { c.si = i; c.path = p; out.push(c); }); }); return out; }
   function commentDialog(existing) {
+    if (!existing && g.OXEX.hasModernComments(S.pkg)) { U.toast('This file uses modern comments. They can be read here but not added or edited.'); return; }
     U.modal(function (b, close) {
       b.appendChild(U.el('h3', null, existing ? 'Comment' : 'New Comment'));
       if (existing) b.appendChild(U.el('div', null, '<span style="font-size:12px;color:#aaa">' + esc(existing.author) + (existing.dt ? ' · ' + esc(new Date(existing.dt).toLocaleString('en-US')) : '') + '</span>'));
       if (!existing) b.appendChild(U.el('div', 'row', '<label>Author<input type="text" id="cmA" value="' + esc(authorName()) + '"></label>'));
-      var ta = U.el('textarea'); ta.id = 'cmT'; ta.rows = 5; ta.style.cssText = 'width:100%;margin-top:8px;background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:6px;padding:8px;font:14px Carlito,sans-serif'; ta.value = existing ? existing.text : ''; b.appendChild(ta);
+      var ta = U.el('textarea'); ta.id = 'cmT'; ta.rows = 5; ta.style.cssText = 'width:100%;margin-top:8px;background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:6px;padding:8px;font:14px Carlito,sans-serif'; ta.value = existing ? existing.text : ''; if (existing && existing.modern) { ta.readOnly = true; ta.rows = 8; } b.appendChild(ta);
       var bt = U.el('div', 'btns'), c = U.el('button', 'btn', 'Cancel'), o = U.el('button', 'btn pri', existing ? 'Save' : 'Post');
       c.onclick = close;
+      if (existing && existing.modern) { c.textContent = 'Close'; bt.appendChild(c); b.appendChild(bt); return; }
       if (existing) { var del = U.el('button', 'btn', 'Delete'); del.onclick = function () { close(); App.mutate(function () { g.OXEX.deleteComment(S.pkg, App.curPath(), existing.node); }); refreshComments(); RB.refresh(); }; bt.appendChild(del); }
       o.onclick = function () {
         var t = ta.value.trim(), nm0 = existing ? '' : (($('cmA').value || 'Author').trim() || 'Author'); if (!t) { close(); return; } close();
@@ -384,7 +388,7 @@
   }
   RB.tabs.review = function () {
     return [
-      grp('Comments', [btn('New Comment', null, function () { commentDialog(null); }, { big: true, glyph: '💬' }), btn('Delete', null, function () { var l = curComments(); if (!l.length) { U.toast('No comments on this slide'); return; } var last = l[l.length - 1]; App.mutate(function () { g.OXEX.deleteComment(S.pkg, App.curPath(), last.node); }); refreshComments(); }, { big: true, glyph: '✕' }),
+      grp('Comments', [btn('New Comment', null, function () { commentDialog(null); }, { big: true, glyph: '💬' }), btn('Delete', null, function () { var l = curComments(); if (!l.length) { U.toast('No comments on this slide'); return; } var last = l[l.length - 1]; if (last.modern) { U.toast('Modern comments cannot be deleted here'); return; } App.mutate(function () { g.OXEX.deleteComment(S.pkg, App.curPath(), last.node); }); refreshComments(); }, { big: true, glyph: '✕' }),
         btn('Previous', null, function () { stepComment(-1); }, { big: true, glyph: '‹' }), btn('Next', null, function () { stepComment(1); }, { big: true, glyph: '›' }),
         btn('Show Comments', null, function () { S.showComments = !S.showComments; refreshComments(); RB.refresh(); }, { big: true, glyph: '☰', on: function () { return !!S.showComments; } }), btn('Comments Pane', null, commentsPane, { big: true, glyph: '≡', car: true })])
     ];

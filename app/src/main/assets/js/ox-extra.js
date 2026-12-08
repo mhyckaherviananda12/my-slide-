@@ -30,6 +30,11 @@
       var m = document.createElement(kind); m.className = 'mediaEl'; m.controls = true; m.setAttribute('playsinline', ''); m.preload = 'metadata';
       m.style.cssText = kind === 'video' ? 'position:absolute;left:0;top:0;width:100%;height:100%;background:#000;object-fit:contain' : 'position:absolute;left:0;right:0;bottom:0;width:100%;height:32px';
       ['pointerdown', 'pointerup', 'click'].forEach(function (ev) { m.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      var tr = (el.getAttribute('data-trim') || '').split(',').map(Number); if (tr.length === 2 && (tr[0] || tr[1])) {
+        m.dataset.trimSt = tr[0] / 1000; m.dataset.trimEnd = tr[1] / 1000;
+        m.addEventListener('loadedmetadata', function () { if (tr[0]) try { m.currentTime = tr[0] / 1000; } catch (e) { } });
+        m.addEventListener('timeupdate', function () { if (tr[1] && m.currentTime >= tr[1] / 1000) { if (!m.loop) m.pause(); try { m.currentTime = tr[0] / 1000; } catch (e) { } } });
+      }
       el.appendChild(m); pkg.mediaUrl(path, function (u) { m.src = u; });
     });
   }
@@ -50,20 +55,44 @@
     }
     pkg.touch(d); return a;
   }
+  function isModernRel(r) { return /2018\/10\/relationships/.test(at(r.el, 'Type', '')); }
   function commentsPath(pkg, slidePath, create) {
-    var r = pkg.relOfType(slidePath, 'comments')[0]; if (r) return r.target;
+    var r = pkg.relOfType(slidePath, 'comments').filter(function (x) { return !isModernRel(x); })[0]; if (r) return r.target;
     if (!create) return null;
     var p = freePath(pkg, 'ppt/comments', 'comment', 'xml');
     pkg.addPart(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:cmLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="' + NS_P + '"/>', CT + 'comments+xml');
     pkg.addRel(slidePath, 'comments', p); return p;
   }
+  // PowerPoint 365 modern comments (p188), read only
+  function modernAuthors(pkg) {
+    var map = {}, r = pkg.relOfType('ppt/presentation.xml', 'authors')[0], d = r && pkg.xml(r.target);
+    if (d) Array.prototype.forEach.call(d.documentElement.children, function (a) { map[a.getAttribute('id')] = { name: a.getAttribute('name') || 'Author', initials: a.getAttribute('initials') || 'A' }; });
+    return map;
+  }
+  function modernText(tb) { if (!tb) return ''; return Array.prototype.map.call(tb.getElementsByTagNameNS(C.NSMAP.a, 'p'), function (p) { return Array.prototype.map.call(p.getElementsByTagNameNS(C.NSMAP.a, 't'), function (t) { return t.textContent; }).join(''); }).join('\n'); }
+  function hasModern(pkg) { return pkg.relOfType('ppt/presentation.xml', 'authors').length > 0; }
+  function getModern(pkg, slidePath) {
+    var out = [], au = modernAuthors(pkg);
+    pkg.relOfType(slidePath, 'comments').filter(isModernRel).forEach(function (r) {
+      var d = pkg.xml(r.target); if (!d) return;
+      Array.prototype.forEach.call(d.documentElement.children, function (c) {
+        if (c.localName !== 'cm') return;
+        var a = au[c.getAttribute('authorId')] || { name: 'Author', initials: 'A' }, tb = null, rl = null;
+        Array.prototype.forEach.call(c.children, function (x) { if (x.localName === 'txBody') tb = x; else if (x.localName === 'replyLst') rl = x; });
+        var text = modernText(tb);
+        if (rl) Array.prototype.forEach.call(rl.children, function (rp) { var rtb = null; Array.prototype.forEach.call(rp.children, function (x) { if (x.localName === 'txBody') rtb = x; }); var ra = au[rp.getAttribute('authorId')] || { name: 'Author' }; text += '\n  \u21B3 ' + ra.name + ': ' + modernText(rtb); });
+        out.push({ node: c, modern: true, author: a.name, initials: a.initials, dt: c.getAttribute('created') || '', text: text, x: 0, y: 0 });
+      });
+    });
+    return out;
+  }
   function authorOf(pkg, id) { var d = pkg.xml(AUTH), r = null; if (d) kids(d.documentElement, 'cmAuthor').forEach(function (a) { if (atn(a, 'id', -1) === id) r = a; }); return r; }
   function getComments(pkg, slidePath) {
-    var p = commentsPath(pkg, slidePath, false), d = p && pkg.xml(p); if (!d) return [];
-    return kids(d.documentElement, 'cm').map(function (c) {
+    var p = commentsPath(pkg, slidePath, false), d = p && pkg.xml(p), mod = getModern(pkg, slidePath); if (!d) return mod;
+    return mod.concat(kids(d.documentElement, 'cm').map(function (c) {
       var pos = kid(c, 'pos'), tx = kid(c, 'text'), au = authorOf(pkg, atn(c, 'authorId', 0));
       return { node: c, author: au ? at(au, 'name') : 'Author', initials: au ? at(au, 'initials') : 'A', dt: at(c, 'dt', ''), text: tx ? tx.textContent : '', x: pos ? atn(pos, 'x', 0) : 0, y: pos ? atn(pos, 'y', 0) : 0 };
-    });
+    }));
   }
   function addComment(pkg, slidePath, text, author, x, y) {
     author = author || 'Author'; var ini = (author.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'A').slice(0, 3);
@@ -121,6 +150,6 @@
     pkg.touch(d);
   }
 
-  g.OXEX = { addMedia: addMedia, mountMedia: mountMedia, getComments: getComments, addComment: addComment, setCommentText: setCommentText, deleteComment: deleteComment, replaceText: replaceText, setSpEl: setSpEl, MIME: MIME };
+  g.OXEX = { hasModernComments: hasModern, addMedia: addMedia, mountMedia: mountMedia, getComments: getComments, addComment: addComment, setCommentText: setCommentText, deleteComment: deleteComment, replaceText: replaceText, setSpEl: setSpEl, MIME: MIME };
   g.mountMedia = mountMedia;
 })(window);

@@ -151,6 +151,7 @@
     { k: 'zoomOut', label: 'Zoom', cls: 'exit', pid: 53, subs: null }
   ];
   var ABY = {}; A.forEach(function (a) { ABY[a.k] = a; });
+  ABY.media = { k: 'media', label: 'Play', cls: 'media', pid: 1, subs: null };
   function animKey(cls, pid) { var f = A.filter(function (a) { return a.cls === cls && a.pid === pid; })[0]; return f ? f.k : null; }
 
   function getAnims(pkg, slidePath) {
@@ -160,11 +161,24 @@
     var main = null; Array.prototype.forEach.call(all, function (c) { if (c.getAttribute('nodeType') === 'mainSeq') main = c; });
     if (!main) return { list: out, other: 0 };
     Array.prototype.forEach.call(main.getElementsByTagNameNS(C.NSMAP.p, 'cTn'), function (c) {
-      var cls = c.getAttribute('presetClass'); if (!cls || !/^(entr|emph|exit)$/.test(cls)) { if (c.getAttribute('presetClass')) other++; return; }
+      var cls = c.getAttribute('presetClass');
+      if (cls === 'mediacall') {
+        var mt = c.getElementsByTagNameNS(C.NSMAP.p, 'spTgt')[0], mn = at(c, 'nodeType', 'clickEffect'), mc = pth(c, 'stCondLst/cond');
+        if (mt) out.push({ spid: at(mt, 'spid', ''), k: 'media', sub: 0, node: mn === 'withEffect' ? 'with' : mn === 'afterEffect' ? 'after' : 'click', dur: 1, delay: mc ? atn(mc, 'delay', 0) : 0, mo: { loop: false, hide: false, vol: 80, rewind: false } });
+        return;
+      }
+      if (!cls || !/^(entr|emph|exit)$/.test(cls)) { if (c.getAttribute('presetClass')) other++; return; }
       var k = animKey(cls, atn(c, 'presetID', 0)), tg = c.getElementsByTagNameNS(C.NSMAP.p, 'spTgt')[0]; if (!tg) return;
       var dur = 500, ds = c.getElementsByTagNameNS(C.NSMAP.p, 'cTn'); Array.prototype.forEach.call(ds, function (x) { var v = atn(x, 'dur', 0); if (v > 1 && v < 60000 && dur === 500) dur = v; });
       var own = pth(c, 'stCondLst/cond'), delay = own ? atn(own, 'delay', 0) : 0; if (!k) { other++; k = '?'; }
       var node = at(c, 'nodeType', 'clickEffect'); out.push({ spid: at(tg, 'spid', ''), k: k, sub: atn(c, 'presetSubtype', 0), node: node === 'withEffect' ? 'with' : node === 'afterEffect' ? 'after' : 'click', dur: dur, delay: delay });
+    });
+    // pengaturan media (loop, sembunyi, volume) ada pada simpul p:video dan p:audio
+    ['video', 'audio'].forEach(function (tn) {
+      Array.prototype.forEach.call(tm.getElementsByTagNameNS(C.NSMAP.p, tn), function (mv) {
+        var cm = kid(mv, 'cMediaNode'), tg = cm && cm.getElementsByTagNameNS(C.NSMAP.p, 'spTgt')[0], ct = cm && kid(cm, 'cTn'); if (!tg) return;
+        out.forEach(function (e) { if (e.k === 'media' && e.spid === at(tg, 'spid', '')) { e.mo.vol = Math.round(atn(cm, 'vol', 80000) / 1000); e.mo.hide = at(cm, 'showWhenStopped', '1') === '0'; e.mo.loop = !!ct && at(ct, 'repeatCount', '') === 'indefinite'; e.mo.rewind = !!ct && at(ct, 'fill', 'hold') === 'remove'; } });
+      });
     });
     return { list: out, other: other };
   }
@@ -207,15 +221,28 @@
         gr.inner.forEach(function (inn) {
           var iid = nid(), effs = '';
           inn.effs.forEach(function (e, j) {
+            if (e.k === 'media') {
+              var mid = nid(), nt0 = e.node === 'click' && inn === gr.inner[0] && j === 0 ? 'clickEffect' : e.node === 'after' && j === 0 ? 'afterEffect' : 'withEffect';
+              effs += '<p:par><p:cTn id="' + mid + '" presetID="1" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="' + nt0 + '"><p:stCondLst><p:cond delay="' + (e.delay || 0) + '"/></p:stCondLst><p:childTnLst><p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="' + nid() + '" dur="1" fill="hold"/><p:tgtEl><p:spTgt spid="' + e.spid + '"/></p:tgtEl></p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>'; return;
+            }
             var a = ABY[e.k] || ABY.appear, eid = nid(), nt = e.node === 'click' && inn === gr.inner[0] && j === 0 ? 'clickEffect' : e.node === 'after' && j === 0 ? 'afterEffect' : 'withEffect';
             effs += '<p:par><p:cTn id="' + eid + '" presetID="' + a.pid + '" presetClass="' + a.cls + '" presetSubtype="' + (e.sub || 0) + '" fill="hold" grpId="0" nodeType="' + nt + '"><p:stCondLst><p:cond delay="' + (e.delay || 0) + '"/></p:stCondLst><p:childTnLst>' + body(e, a) + '</p:childTnLst></p:cTn></p:par>';
           });
           ginner += '<p:par><p:cTn id="' + iid + '" fill="hold"><p:stCondLst><p:cond delay="' + inn.delay + '"/></p:stCondLst><p:childTnLst>' + effs + '</p:childTnLst></p:cTn></p:par>';
         });
-        sx += '<p:par><p:cTn id="' + gid + '" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>' + ginner + '</p:childTnLst></p:cTn></p:par>';
+        var auto = groups.indexOf(gr) === 0 && list[0].node !== 'click';
+        sx += '<p:par><p:cTn id="' + gid + '" fill="hold"><p:stCondLst><p:cond delay="indefinite"/>' + (auto ? '<p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>' : '') + '</p:stCondLst><p:childTnLst>' + ginner + '</p:childTnLst></p:cTn></p:par>';
       });
-      var seen = {}, bld = ''; list.forEach(function (e) { if (!seen[e.spid]) { seen[e.spid] = 1; bld += '<p:bldP spid="' + e.spid + '" grpId="0" animBg="1"/>'; } });
-      var xml = '<p:timing xmlns:p="' + C.NSMAP.p + '"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' + sx + '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst><p:bldLst>' + bld + '</p:bldLst></p:timing>';
+      var seen = {}, bld = '', mnodes = '';
+      list.forEach(function (e) {
+        if (e.k !== 'media' || seen['m' + e.spid]) return; seen['m' + e.spid] = 1;
+        var mo = e.mo || {}, isVid = false, ns = root.getElementsByTagNameNS('*', 'cNvPr');
+        Array.prototype.forEach.call(ns, function (x) { if (x.getAttribute('id') === e.spid && x.parentNode && x.parentNode.parentNode && x.parentNode.parentNode.getElementsByTagNameNS('*', 'videoFile').length) isVid = true; });
+        var tag = isVid ? 'video' : 'audio', cn = '<p:cMediaNode vol="' + Math.round((mo.vol == null ? 80 : mo.vol) * 1000) + '"' + (mo.hide ? ' showWhenStopped="0"' : '') + '><p:cTn id="' + nid() + '" fill="' + (mo.rewind ? 'remove' : 'hold') + '" display="0"' + (mo.loop ? ' repeatCount="indefinite"' : '') + '><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst>' + (isVid ? '' : '<p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst>') + '</p:cTn><p:tgtEl><p:spTgt spid="' + e.spid + '"/></p:tgtEl></p:cMediaNode>';
+        mnodes += '<p:' + tag + (isVid ? ' fullScrn="0"' : '') + '>' + cn + '</p:' + tag + '>';
+      });
+      list.forEach(function (e) { if (e.k !== 'media' && !seen[e.spid]) { seen[e.spid] = 1; bld += '<p:bldP spid="' + e.spid + '" grpId="0" animBg="1"/>'; } });
+      var xml = '<p:timing xmlns:p="' + C.NSMAP.p + '"><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>' + sx + '</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' + mnodes + '</p:childTnLst></p:cTn></p:par></p:tnLst>' + (bld ? '<p:bldLst>' + bld + '</p:bldLst>' : '') + '</p:timing>';
       var el = C.fromXml(d, xml), ext = kid(root, 'extLst'); root.insertBefore(el, ext);
     }
     pkg.touch(d);

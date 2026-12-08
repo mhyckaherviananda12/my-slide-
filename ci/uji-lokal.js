@@ -99,10 +99,39 @@ module.exports = async (page, catat, out) => {
     App.mutate(() => { X2.deleteComment(S.pkg, path, X2.getComments(S.pkg, path)[0].node); }); r.cmDel = X2.getComments(S.pkg, path).length === 0; return r; });
   ok(ex.cm && ex.cmDel, 'komentar dibuat dan dihapus');
   ok(ex.refl, 'efek pantulan tersimpan');
+  // bentuk bawaan resmi, metafile, dan waktu media
+  const nw = await ev(async () => { const r = {}, S = App.S, E = OXE, path = E.slidePaths(S.pkg)[S.cur];
+    const sun = OXG.preset('sun', 200, 200, {}), sm = OXG.preset('smileyFace', 200, 200, {}), ar = OXG.preset('curvedRightArrow', 200, 120, {});
+    r.preset = !!sun && sun.paths.length >= 1 && sm.paths.length >= 3 && ar.paths.length >= 2 && Object.keys(OXP).length === 187;
+    return r; });
+  ok(nw.preset, 'bentuk bawaan memakai definisi resmi (187 bentuk, smiley dan panah berlapis)');
+  const mf = await ev(async () => { const mk = () => { const a = []; const w16 = (v) => a.push(v & 255, (v >> 8) & 255), w32 = (v) => { w16(v & 65535); w16(v >>> 16); };
+      const rec = (fn, words) => { w32(words.length + 3); w16(fn); words.forEach((x) => w16(x)); };
+      w32(0x9AC6CDD7); w16(0); w16(0); w16(0); w16(100); w16(100); w16(96); w32(0); w16(0);
+      w16(1); w16(9); w16(0x300); w32(0); w16(2); w32(0); w16(0);
+      rec(0x020C, [100, 100]); rec(0x020B, [0, 0]); rec(0x02FC, [0, 0xff, 0, 0]); rec(0x012D, [0]); rec(0x041B, [90, 90, 10, 10]); w32(3); w16(0);
+      return new Uint8Array(a); };
+    const url = OXMF.toDataUrl(mk(), 'wmf'); if (!url) return false;
+    const im = new Image(); await new Promise((res) => { im.onload = res; im.src = url; }); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(im.width / 2, im.height / 2, 1, 1).data; return d[0] > 200 && d[1] < 60 && d[2] < 60; });
+  ok(mf, 'gambar WMF digambar dengan benar');
+  const med = await ev(async () => { const S = App.S, E = OXE, path = E.slidePaths(S.pkg)[S.cur]; let node;
+    App.mutate(() => { node = OXEX.addMedia(S.pkg, path, 'video', new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), 'mp4', new Uint8Array([137, 80, 78, 71]), 914400, 914400, 2000000, 1500000); });
+    const sid = OX.nvOf(node).firstElementChild.getAttribute('id'); App.mutate(() => { E.setAnims(S.pkg, path, [{ spid: sid, k: 'media', sub: 0, node: 'after', dur: 1, delay: 0, mo: { loop: true, hide: true, vol: 50, rewind: false } }]); });
+    const x = OXC.ser(S.pkg.xml(path).documentElement), l = E.getAnims(S.pkg, path).list[0];
+    return /mediacall/.test(x) && /<p:video/.test(x) && /onBegin/.test(x) && l.k === 'media' && l.mo.loop && l.mo.hide && l.mo.vol === 50 && l.node === 'after'; });
+  ok(med, 'waktu putar media (otomatis, loop, sembunyi, volume) tersimpan dan terbaca');
   // tombol kembali
   await ev(() => App.select([]));   const bk = await ev(() => window.onAndroidBack()); await sleep(600);
   ok(bk === true && (await ev(() => document.getElementById('editor').hidden)), 'tombol kembali menutup penyunting ke beranda');
   ok((await ev(() => [...document.querySelectorAll('#fileList .fname b')].some((b) => /luar/.test(b.textContent)))), 'pptx dari luar tercatat di daftar terbaru');
+
+  // sepuluh jenis bagan (kolom, tumpuk, persen, garis, area, batang, doughnut, pie, scatter)
+  const cb64 = fs.readFileSync(path.join(__dirname, 'data', 'charts.pptx')).toString('base64');
+  await ev(async (b) => { await Home.openBytes(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)), 'bagan'); }, cb64); await sleep(1500);
+  const chr = await ev(async () => { const n = OXE.slidePaths(App.S.pkg).length, out = []; for (let i = 0; i < n; i++) { App.showSlide(i, true); await new Promise((r) => setTimeout(r, 250)); const sv = document.querySelector('#stage svg[font-family]'); out.push(sv ? sv.querySelectorAll('rect,path,circle').length : 0); } return { n: n, out: out, txt: [...document.querySelectorAll('#stage svg text')].some((t) => /Share|Scatter/.test(t.textContent)) }; });
+  ok(chr.n === 10 && chr.out.every((c) => c >= 3), 'sepuluh jenis bagan tergambar (' + chr.out.join(',') + ')');
+  await ev(() => { document.getElementById('btnBack') && document.getElementById('btnBack').click(); }); await sleep(300);
 
   // berkas bukan pptx ditolak ramah
   await ev(() => Home.openBytes(new Uint8Array([1, 2, 3, 4, 5]), 'rusak.pptx')); await sleep(400);

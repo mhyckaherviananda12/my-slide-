@@ -112,8 +112,15 @@
     });
     return out;
   }
+  function playMedia(el, e) {
+    var m = el.querySelector('video,audio'); if (!m) return; var mo = e.mo || {};
+    el.style.visibility = 'visible'; m.loop = !!mo.loop; m.volume = Math.max(0, Math.min(1, (mo.vol == null ? 80 : mo.vol) / 100));
+    var go = function () { try { m.currentTime = +(m.dataset.trimSt || 0); } catch (x) { } var pr = m.play(); if (pr && pr.catch) pr.catch(function () { }); };
+    if (m.readyState < 1) m.addEventListener('loadedmetadata', go, { once: true }); else go();
+  }
   function prepare(wrap, list) {
     var map = shapeMap(wrap), st = steps(list);
+    list.forEach(function (e) { if (e.k !== 'media') return; var el = map[e.spid]; if (!el) return; var m = el.querySelector('video,audio'); if (m) { m.controls = false; el.__timed = true; } if (e.mo && e.mo.hide) el.style.visibility = 'hidden'; });
     list.forEach(function (e) { var el = map[e.spid]; if (el && ((E.ABY && E.ABY[e.k] && E.ABY[e.k].cls === 'entr') || (g.OXFX.ABY[e.k] && g.OXFX.ABY[e.k].cls === 'entr'))) el.style.visibility = 'hidden'; });
     return { map: map, steps: st, i: 0, timers: [], anims: [] };
   }
@@ -125,7 +132,9 @@
     var step = s.steps[s.i++]; if (!step) return 0; var total = 0;
     var wr = wrap.getBoundingClientRect();
     step.effs.forEach(function (x) {
-      var e = x.e, a = g.OXFX.ABY[e.k], el = s.map[e.spid]; if (!a || !el) return; total = Math.max(total, x.at + e.dur);
+      var e = x.e, a = g.OXFX.ABY[e.k], el = s.map[e.spid]; if (!a || !el) return;
+      if (e.k === 'media') { s.timers.push(setTimeout(function () { playMedia(el, e); }, x.at)); return; }
+      total = Math.max(total, x.at + e.dur);
       s.timers.push(setTimeout(function () { effect(el, a, e, wr, s); }, x.at));
     });
     return total;
@@ -157,5 +166,5 @@
     var an = A(o2(fr)); if (ex) { if (an) an.onfinish = end; else end(); }
   }
   function cancel(s) { if (!s) return; s.timers.forEach(clearTimeout); s.anims.forEach(function (a) { try { a.cancel(); } catch (e) { } }); s.timers = []; s.anims = []; }
-  g.FX = { run: run, prepare: prepare, applyState: applyState, playStep: playStep, cancel: cancel, steps: steps };
+  g.FX = { playMedia: playMedia, run: run, prepare: prepare, applyState: applyState, playStep: playStep, cancel: cancel, steps: steps };
 })(window);

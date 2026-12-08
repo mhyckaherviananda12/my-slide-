@@ -223,6 +223,7 @@
     ];
   };
   var TSTYLES = [['{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}', '4472C4'], ['{21E4AEA4-8DFA-4A89-87EB-49C32662AFE0}', 'ED7D31'], ['{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}', 'A5A5A5'], ['{00A15C55-8517-42AA-B614-E9B94910E393}', 'FFC000'], ['{7DF18680-E054-41AD-8BC1-D1AEF772440D}', '5B9BD5'], ['{93296810-A885-4BE3-A3E7-6D5BEEA58F35}', '70AD47']];
+  function curMedia() { var n = S.sel[0]; return n && n.localName === 'pic' && n.getElementsByTagNameNS('*', 'videoFile').length + n.getElementsByTagNameNS('*', 'audioFile').length > 0 ? n : null; }
   function curTbl() { var n = S.sel[0]; return n && n.localName === 'graphicFrame' ? n.getElementsByTagNameNS(C.NSMAP.a, 'tbl')[0] : null; }
   function cellPos() {
     var tbl = curTbl(), td = (S.editing && S.editing.cell) || S.lastTd; if (!tbl) return null;
@@ -253,12 +254,12 @@
   }
 
   // ---------- perakitan ----------
-  var ORDER = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['design', 'Design'], ['trans', 'Transitions'], ['anim', 'Animations'], ['show', 'Slide Show'], ['review', 'Review'], ['view', 'View'], ['table', 'Table']];
+  var ORDER = [['file', 'File'], ['home', 'Home'], ['insert', 'Insert'], ['design', 'Design'], ['trans', 'Transitions'], ['anim', 'Animations'], ['show', 'Slide Show'], ['review', 'Review'], ['view', 'View'], ['table', 'Table'], ['playback', 'Playback']];
   var built = {};
   function buildTabs() {
     var row2 = $('tabRow'); row2.innerHTML = '';
     ORDER.forEach(function (t) {
-      var b = U.el('button', t[0] === 'file' ? 'file' : '', esc(t[1])); b.dataset.t = t[0]; if (t[0] === 'table') b.hidden = true;
+      var b = U.el('button', t[0] === 'file' ? 'file' : '', esc(t[1])); b.dataset.t = t[0]; if (t[0] === 'table' || t[0] === 'playback') b.hidden = true;
       b.onclick = function () { if (t[0] === 'file') fileMenu(b); else show(t[0]); }; row2.appendChild(b);
     });
   }
@@ -268,6 +269,7 @@
   }
   function refresh() {
     stateFns.forEach(function (f) { try { f(); } catch (e) { } });
+    var med = curMedia(), pb = $('tabRow').querySelector('[data-t=playback]'); if (pb) { pb.hidden = !med; if (!med && curTab === 'playback') { show('home'); return; } }
     var tbl = curTbl(), tb = $('tabRow').querySelector('[data-t=table]'); if (tb) { tb.hidden = !tbl; if (!tbl && curTab === 'table') { show('home'); return; } if (tbl && curTab !== 'table' && !S.__tblShown) { } }
     if (curTab === 'home' && fontSel) { var f = App.curFormat(); if (f) { var o = Array.prototype.some.call(fontSel.options, function (x) { return x.value === f.font; }); if (!o) { var op = U.el('option', null, esc(f.font)); op.value = f.font; fontSel.appendChild(op); } fontSel.value = f.font; var so = Array.prototype.some.call(sizeSel.options, function (x) { return +x.value === f.sz; }); if (!so) { var op2 = U.el('option', null, String(f.sz)); op2.value = f.sz; sizeSel.appendChild(op2); } sizeSel.value = String(f.sz); } }
   }
@@ -275,7 +277,8 @@
   App.on('doc', function () { if (!built.tabs) { buildTabs(); built.tabs = 1; } show('home'); });
   document.addEventListener('pointerdown', function (e) { var td = e.target.closest && e.target.closest('.stage td'); if (td) S.lastTd = td; }, true);
   // ketukan pada tabel membuka tab Table secara otomatis
+  App.on('sel', function () { if (curMedia() && curTab !== 'playback') { var pb2 = $('tabRow').querySelector('[data-t=playback]'); if (pb2) pb2.hidden = false; show('playback'); } });
   App.on('sel', function () { if (curTbl() && curTab !== 'table') { var tb = $('tabRow').querySelector('[data-t=table]'); if (tb) tb.hidden = false; show('table'); } });
-  App.RB = { tabs: tabs, btn: btn, grp: grp, row: row, col: col, sel: sel, onState: function (f) { stateFns.push(f); }, refresh: refresh, show: show };
+  App.curMedia = curMedia; App.RB = { tabs: tabs, btn: btn, grp: grp, row: row, col: col, sel: sel, onState: function (f) { stateFns.push(f); }, refresh: refresh, show: show };
   $('findBox').style.display = '';
 })(window);

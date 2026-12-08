@@ -131,6 +131,13 @@
     var rp = relPathOf(path); if (this.has(rp)) this.removePart(rp);
   };
   // gambar dari paket menjadi URL blob (tak serempak, hasilnya ditaruh lewat callback)
+  function imgDpi(u) { // resolusi gambar (PNG pHYs atau JPEG JFIF), bawaan 96
+    try {
+      if (u[0] === 0x89 && u[1] === 0x50) { for (var i = 8; i + 12 < u.length && i < 4096;) { var ln = (u[i] << 24 | u[i + 1] << 16 | u[i + 2] << 8 | u[i + 3]) >>> 0, ty = String.fromCharCode(u[i + 4], u[i + 5], u[i + 6], u[i + 7]); if (ty === 'pHYs') { var ppm = (u[i + 8] << 24 | u[i + 9] << 16 | u[i + 10] << 8 | u[i + 11]) >>> 0; return u[i + 16] === 1 && ppm > 0 ? Math.round(ppm * 0.0254) : 96; } if (ty === 'IDAT') break; i += 12 + ln; } }
+      else if (u[0] === 0xff && u[1] === 0xd8 && u[2] === 0xff && u[3] === 0xe0 && u[6] === 0x4a && u[7] === 0x46) { var un = u[13], xd = u[14] << 8 | u[15]; if (un === 1 && xd > 1) return xd; if (un === 2 && xd > 1) return Math.round(xd * 2.54); }
+    } catch (e) { }
+    return 96;
+  }
   Pkg.prototype.mediaUrl = function (path, cb) {
     var self = this;
     if (self.urls[path]) return cb(self.urls[path]);
@@ -140,7 +147,7 @@
     self._mq[path] = [cb];
     f.async('uint8array').then(function (u8) {
       var ext = path.split('.').pop().toLowerCase();
-      var url = null;
+      var url = null; if (!self.dpis) self.dpis = {}; self.dpis[path] = imgDpi(u8);
       if ((ext === 'emf' || ext === 'wmf') && g.OXMF) { url = g.OXMF.toDataUrl(u8, ext); }
       if (!url) url = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' }));
       self.urls[path] = url; var q = self._mq[path]; delete self._mq[path]; q.forEach(function (c) { c(url); });

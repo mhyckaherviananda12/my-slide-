@@ -56,14 +56,14 @@
   function applyAnim(k, add) {
     var sp = selSpid(); if (!sp) { U.toast('Select an object first'); return; }
     guard(function (list) {
-      var a = FX.ABY[k], mine = list.filter(function (e) { return e.spid === sp; });
+      var a = FX.ABY[k], mine = list.filter(function (e) { return e.spid === sp && e.k !== 'media'; });
       if (k === 'none') { save(list.filter(function (e) { return e.spid !== sp; })); return; }
       var ne = { spid: sp, k: k, sub: a.subs ? a.subs[0][1] : 0, node: 'click', dur: a.k === 'appear' || a.k === 'disappear' ? 1 : 500, delay: 0 };
       if (!add && mine.length) { var f = mine[mine.length - 1]; ne.node = f.node; ne.dur = f.dur > 1 ? f.dur : ne.dur; ne.delay = f.delay; list[list.indexOf(f)] = ne; } else list.push(ne);
       save(list); App.previewAnim && App.previewAnim();
     });
   }
-  function myEffect() { var sp = selSpid(); if (!sp) return null; var l = data().list.filter(function (e) { return e.spid === sp; }); return l.length ? l[l.length - 1] : null; }
+  function myEffect() { var sp = selSpid(); if (!sp) return null; var l = data().list.filter(function (e) { return e.spid === sp && e.k !== 'media'; }); return l.length ? l[l.length - 1] : null; }
   function animGallery(anchor, add) {
     U.openPop(anchor, function (p, close) {
       p.style.maxHeight = Math.min(innerHeight - 40, 520) + 'px'; p.style.overflow = 'auto';
@@ -131,4 +131,51 @@
   }
   ['slide', 'anim', 'doc', 'sel', 'view', 'zoom'].forEach(function (ev) { App.on(ev, function () { if (S.pkg) setTimeout(badges, 20); }); });
   App.on('anim', function () { RB.refresh(); });
+
+  // ---------- Playback tab for video and audio ----------
+  function mediaEntry(create) {
+    var sp = selSpid(); if (!sp) return null; var d = data(), e = d.list.filter(function (x) { return x.spid === sp && x.k === 'media'; })[0];
+    if (!e && create) { e = { spid: sp, k: 'media', sub: 0, node: 'click', dur: 1, delay: 0, mo: { loop: false, hide: false, vol: 80, rewind: false } }; d.list.push(e); }
+    return { d: d, e: e };
+  }
+  function mediaSet(patch, mo) {
+    var r = mediaEntry(true); if (!r) return; Object.assign(r.e, patch || {}); r.e.mo = Object.assign({}, r.e.mo, mo || {});
+    App.mutate(function () { E.setAnims(S.pkg, App.curPath(), r.d.list); }); App.emit('anim');
+  }
+  function mediaTrim() {
+    var sel = App.curMedia && App.curMedia(); if (!sel) return;
+    var ext = sel.getElementsByTagNameNS('*', 'media')[0], tr = ext && ext.getElementsByTagNameNS('*', 'trim')[0];
+    var st0 = tr ? (+tr.getAttribute('st') || 0) / 1000 : 0, en0 = tr ? (+tr.getAttribute('end') || 0) / 1000 : 0;
+    U.modal(function (b, close) {
+      b.appendChild(U.el('h3', null, 'Trim'));
+      b.appendChild(U.el('div', 'row', '<label>Start (seconds)<input type="number" id="trS" min="0" step="0.1" value="' + st0 + '"></label>'));
+      b.appendChild(U.el('div', 'row', '<label>End (seconds, 0 for the end of the file)<input type="number" id="trE" min="0" step="0.1" value="' + en0 + '"></label>'));
+      var bar = U.el('div', 'mbar'), ok = U.el('button', 'pri', 'OK'), cn = U.el('button', null, 'Cancel');
+      ok.onclick = function () {
+        var s0 = Math.max(0, +document.getElementById('trS').value || 0), e0 = Math.max(0, +document.getElementById('trE').value || 0); close();
+        App.mutate(function () {
+          var m = sel.getElementsByTagNameNS('*', 'media')[0]; if (!m) return false;
+          var old = m.getElementsByTagNameNS('*', 'trim')[0]; if (old) old.parentNode.removeChild(old);
+          if (s0 || e0) { var t = m.ownerDocument.createElementNS('http://schemas.microsoft.com/office/powerpoint/2010/main', 'p14:trim'); if (s0) t.setAttribute('st', Math.round(s0 * 1000)); if (e0) t.setAttribute('end', Math.round(e0 * 1000)); m.appendChild(t); }
+          S.pkg.touch(m.ownerDocument);
+        });
+        App.redrawAll(); App.select([sel]);
+      };
+      cn.onclick = close; bar.appendChild(ok); bar.appendChild(cn); b.appendChild(bar);
+    });
+  }
+  RB.tabs.playback = function () {
+    var cur = function () { var r = mediaEntry(false); return r && r.e; };
+    var isVid = function () { var n = App.curMedia && App.curMedia(); return !!(n && n.getElementsByTagNameNS('*', 'videoFile').length); };
+    var play = RB.btn('Play', null, function () { var el = S.sel[0] && document.querySelector('#stage .shp.av video, #stage .shp.av audio'); var n = S.sel[0], sp = n && spidOf(n); var all = $('stage').querySelectorAll('.shp'); for (var i = 0; i < all.length; i++) { if (all[i].__node === n) { var m = all[i].querySelector('video,audio'); if (m) { if (m.paused) m.play(); else m.pause(); } } } }, { big: true, glyph: '\u25B6' });
+    var trim = RB.btn('Trim', null, mediaTrim, { big: true, glyph: '\u2702' });
+    var vol = RB.btn('Volume', null, function (b) { var e = cur(); U.menu(b, [['Mute', 0], ['Low', 25], ['Medium', 50], ['High', 100]].map(function (v) { return { t: v[0], on: e ? (e.mo.vol === v[1]) : v[1] === 100, fn: function () { mediaSet(null, { vol: v[1] }); applyVol(v[1]); } }; })); }, { big: true, car: true, glyph: '\u266A' });
+    function applyVol(v) { var n = S.sel[0], all = $('stage').querySelectorAll('.shp'); for (var i = 0; i < all.length; i++) if (all[i].__node === n) { var m = all[i].querySelector('video,audio'); if (m) m.volume = v / 100; } }
+    var st = RB.sel([['click', 'On Click'], ['after', 'Automatically'], ['with', 'With Previous']], 'click', function (v) { mediaSet({ node: v }); });
+    RB.onState(function () { var e = cur(); st.value = e ? e.node : 'click'; });
+    var loop = RB.btn('Loop until Stopped', null, function () { var e = cur(); mediaSet(null, { loop: !(e && e.mo.loop) }); }, { glyph: '\u21BB', on: function () { var e = cur(); return !!(e && e.mo.loop); } });
+    var hide = RB.btn('Hide While Not Playing', null, function () { var e = cur(); mediaSet(null, { hide: !(e && e.mo.hide) }); }, { glyph: '\u25CC', on: function () { var e = cur(); return !!(e && e.mo.hide); }, en: isVid });
+    var rew = RB.btn('Rewind after Playing', null, function () { var e = cur(); mediaSet(null, { rewind: !(e && e.mo.rewind) }); }, { glyph: '\u21A9', on: function () { var e = cur(); return !!(e && e.mo.rewind); } });
+    return [RB.grp('Preview', [play]), RB.grp('Editing', [trim]), RB.grp('Options', [vol, RB.col([RB.row([RB.lab ? RB.lab('Start') : U.el('span', null, 'Start'), st]), loop, hide, rew])])];
+  };
 })(window);

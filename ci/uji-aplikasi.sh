@@ -16,6 +16,17 @@ periksa "ekspor pptx berjalan di WebView" "window.__n>10000" "true"
 js "Home.openBytes(window.__b,'balik').then(function(){window.__ok=OXE.slidePaths(App.S.pkg).length})" >/dev/null
 sleep 3
 periksa "berkas ekspor terbuka lagi dengan dua slide" "window.__ok" "^2$"
+# video sungguhan di WebView Android
+VB=$(base64 -w0 ci/data/t.mp4)
+js "(function(){var b=atob('$VB'),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);var pb=atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),pu=new Uint8Array(pb.length);for(var j=0;j<pb.length;j++)pu[j]=pb.charCodeAt(j);var S=App.S;App.mutate(function(){OXEX.addMedia(S.pkg,OXE.slidePaths(S.pkg)[0],'video',u,'mp4',pu,914400,914400,3000000,2000000)});App.redrawAll();App.present(0);return 'ok'})()" >/dev/null
+sleep 4
+periksa "video dimuat di WebView Android" "(function(){var v=document.querySelector('#showStage video');return !!v&&v.readyState>=1&&v.videoWidth>0})()" "true"
+js "(function(){var v=document.querySelector('#showStage video');v.play();return 'ok'})()" >/dev/null
+sleep 2
+periksa "video benar benar diputar" "(function(){var v=document.querySelector('#showStage video');return !v.paused&&v.currentTime>0})()" "true"
+layar 14_video
+js "window.onAndroidBack()" >/dev/null
+sleep 1
 js "document.getElementById('btnPresent').click(); 'ok'" >/dev/null
 sleep 2
 periksa "mode presentasi tampil" "!document.getElementById('show').hidden" "true"

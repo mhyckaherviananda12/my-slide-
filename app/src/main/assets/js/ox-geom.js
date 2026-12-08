@@ -202,5 +202,60 @@
     var tr = C.kid(cg, 'rect');
     return { d: out, tr: tr ? [val(C.at(tr, 'l')), val(C.at(tr, 't')), w - val(C.at(tr, 'r')), h - val(C.at(tr, 'b'))] : null };
   }
-  g.OXG = { preset: preset, custPath: custPath };
+
+  // ---------- mesin bentuk bawaan dari definisi resmi (ox-presets.js) ----------
+  function presetEngine(name, w, h, av) {
+    var D = g.OXP && g.OXP[name]; if (!D) return null;
+    var v = { w: w, h: h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ss: Math.min(w, h), ls: Math.max(w, h),
+      cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
+    [2, 3, 4, 5, 6, 8, 10, 12, 16, 32].forEach(function (k) { v['wd' + k] = w / k; v['hd' + k] = h / k; v['ssd' + k] = v.ss / k; });
+    var a0 = D.a || {}; for (var k in a0) v[k] = a0[k];
+    for (var k2 in av) if (av[k2] != null) v[k2] = av[k2];
+    function val(t) { if (typeof t === 'number') return t; if (t == null) return 0; if (v[t] != null) return v[t]; var n = +t; return isNaN(n) ? 0 : n; }
+    (D.g || []).forEach(function (gd) {
+      var op = gd[1], a = val(gd[2]), b = val(gd[3]), c = val(gd[4]), r = 0;
+      switch (op) {
+        case 'val': r = a; break; case '*/': r = c ? a * b / c : 0; break; case '+-': r = a + b - c; break; case '+/': r = c ? (a + b) / c : 0; break;
+        case 'abs': r = Math.abs(a); break; case 'sqrt': r = Math.sqrt(Math.max(0, a)); break; case 'min': r = Math.min(a, b); break; case 'max': r = Math.max(a, b); break;
+        case 'mod': r = Math.sqrt(a * a + b * b + c * c); break; case 'sin': r = a * Math.sin(rad(b / 60000)); break; case 'cos': r = a * Math.cos(rad(b / 60000)); break;
+        case 'tan': r = a * Math.tan(rad(b / 60000)); break; case 'at2': r = Math.atan2(b, a) * 180 / Math.PI * 60000; break;
+        case 'cat2': r = a * Math.cos(Math.atan2(c, b)); break; case 'sat2': r = a * Math.sin(Math.atan2(c, b)); break;
+        case 'pin': r = Math.max(a, Math.min(b, c)); break; case '?:': r = a > 0 ? b : c; break;
+      }
+      v[gd[0]] = r;
+    });
+    var paths = [], all = '';
+    (D.p || []).forEach(function (p) {
+      var pw = p.w || 0, ph = p.h || 0, sx = pw ? w / pw : 1, sy = ph ? h / ph : 1, cx = 0, cy = 0, d = '';
+      (p.c || []).forEach(function (c) {
+        var k = c[0];
+        if (k === 'M') { cx = val(c[1]) * sx; cy = val(c[2]) * sy; d += 'M' + f(cx) + ' ' + f(cy); }
+        else if (k === 'L') { cx = val(c[1]) * sx; cy = val(c[2]) * sy; d += 'L' + f(cx) + ' ' + f(cy); }
+        else if (k === 'Q') { d += 'Q' + f(val(c[1]) * sx) + ' ' + f(val(c[2]) * sy) + ' ' + f(val(c[3]) * sx) + ' ' + f(val(c[4]) * sy); cx = val(c[3]) * sx; cy = val(c[4]) * sy; }
+        else if (k === 'C') { d += 'C' + f(val(c[1]) * sx) + ' ' + f(val(c[2]) * sy) + ' ' + f(val(c[3]) * sx) + ' ' + f(val(c[4]) * sy) + ' ' + f(val(c[5]) * sx) + ' ' + f(val(c[6]) * sy); cx = val(c[5]) * sx; cy = val(c[6]) * sy; }
+        else if (k === 'Z') d += 'Z';
+        else if (k === 'A') {
+          var wR = val(c[1]) * sx, hR = val(c[2]) * sy, st = val(c[3]) / 60000, sw = val(c[4]) / 60000;
+          if (!wR || !hR || !sw) return;
+          var segs = Math.max(1, Math.ceil(Math.abs(sw) / 90)), step = sw / segs;
+          var t0 = rad(st), e0 = Math.atan2(Math.sin(t0) * wR, Math.cos(t0) * hR);
+          var ox = cx - wR * Math.cos(e0), oy = cy - hR * Math.sin(e0);
+          for (var i = 1; i <= segs; i++) {
+            var t2 = rad(st + step * i), e2 = Math.atan2(Math.sin(t2) * wR, Math.cos(t2) * hR);
+            // jaga arah putaran supaya parameter tidak melompat
+            var nx = ox + wR * Math.cos(e2), ny = oy + hR * Math.sin(e2);
+            d += 'A' + f(wR) + ' ' + f(hR) + ' 0 0 ' + (sw > 0 ? 1 : 0) + ' ' + f(nx) + ' ' + f(ny); cx = nx; cy = ny;
+          }
+        }
+      });
+      paths.push({ d: d, fill: p.f || 'norm', stroke: p.s !== 0 });
+      all += d;
+    });
+    var tr = D.r ? [val(D.r[0]), val(D.r[1]), val(D.r[2]), val(D.r[3])] : null;
+    var open = /^(line|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(name);
+    return { d: all, paths: paths, tr: tr, open: open };
+  }
+  var presetHand = preset;
+  function presetAny(name, w, h, av) { var HAND = { rect: 1 }; var e = HAND[name] ? null : presetEngine(name, w, h, av); return e || presetHand(name, w, h, av); }
+  g.OXG = { preset: presetAny, custPath: custPath, engine: presetEngine };
 })(window);

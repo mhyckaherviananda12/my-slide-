@@ -140,7 +140,9 @@
     self._mq[path] = [cb];
     f.async('uint8array').then(function (u8) {
       var ext = path.split('.').pop().toLowerCase();
-      var url = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' }));
+      var url = null;
+      if ((ext === 'emf' || ext === 'wmf') && g.OXMF) { url = g.OXMF.toDataUrl(u8, ext); }
+      if (!url) url = URL.createObjectURL(new Blob([u8], { type: MIME[ext] || 'application/octet-stream' }));
       self.urls[path] = url; var q = self._mq[path]; delete self._mq[path]; q.forEach(function (c) { c(url); });
     });
   };

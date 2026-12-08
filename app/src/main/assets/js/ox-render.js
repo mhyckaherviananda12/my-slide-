@@ -35,9 +35,9 @@
   function phOf(sp) { var nv = nvOf(sp); return nv ? pth(nv, 'nvPr/ph') : null; }
   function normType(t) { t = t || 'obj'; if (t === 'ctrTitle' || t === 'title') return 'title'; if (t === 'dt' || t === 'ftr' || t === 'sldNum') return t; return 'body'; }
   function treeOf(doc) { return doc && pth(doc.documentElement, 'cSld/spTree'); }
-  function findPh(tree, ph) {
+  function findPh(tree, ph, typeOnly) {
     if (!tree || !ph) return null;
-    var idx = at(ph, 'idx'), tp = normType(at(ph, 'type')), best = null, byType = null;
+    var idx = typeOnly ? null : at(ph, 'idx'), tp = normType(at(ph, 'type')), best = null, byType = null;
     kids(tree).forEach(function (s) {
       if (s.localName !== 'sp' && s.localName !== 'pic' && s.localName !== 'graphicFrame') return;
       var p = phOf(s); if (!p) return;
@@ -50,7 +50,7 @@
     var ph = phOf(sp); if (!ph) return [null, null];
     var lay = ctx.kind === 'slide' ? findPh(treeOf(ctx.layout), ph) : null;
     var mph = lay ? phOf(lay) : ph;
-    var mas = ctx.kind === 'master' ? null : findPh(treeOf(ctx.master), mph);
+    var mas = ctx.kind === 'master' ? null : findPh(treeOf(ctx.master), mph, true);
     return [lay, mas];
   }
 
@@ -84,10 +84,11 @@
       if (n === 'solidFill') return { t: 'solid', c: C.colorChild(c, ctx) };
       if (n === 'gradFill') {
         var stops = kids(kid(c, 'gsLst'), 'gs').map(function (s) { return { pos: atn(s, 'pos', 0) / 1000, c: C.colorChild(s, ctx) }; });
+        stops = stops.map(function (s, i) { s.i = i; return s; }).sort(function (a, b) { return a.pos - b.pos || a.i - b.i; });
         var lin = kid(c, 'lin'), pa = kid(c, 'path');
         return { t: 'grad', stops: stops, ang: lin ? atn(lin, 'ang', 0) / 60000 : null, path: pa ? at(pa, 'path', 'circle') : null, rect: pa && kid(pa, 'fillToRect'), scaled: lin && at(lin, 'scaled') === '1' };
       }
-      if (n === 'blipFill') { var bl = kid(c, 'blip'); var sr = kid(c, 'srcRect'); return { t: 'blip', rid: bl && bl.getAttributeNS(C.NSMAP.r, 'embed'), src: sr, tile: !!kid(c, 'tile') }; }
+      if (n === 'blipFill') { var bl = kid(c, 'blip'); var sr = kid(c, 'srcRect'); return { t: 'blip', rid: bl && bl.getAttributeNS(C.NSMAP.r, 'embed'), src: sr, tile: kid(c, 'tile') ? { sx: atn(kid(c, 'tile'), 'sx', 100000) / 1e5, sy: atn(kid(c, 'tile'), 'sy', 100000) / 1e5, tx: atn(kid(c, 'tile'), 'tx', 0), ty: atn(kid(c, 'tile'), 'ty', 0) } : null }; }
       if (n === 'pattFill') return { t: 'solid', c: C.colorChild(kid(c, 'fgClr'), ctx) || C.colorChild(kid(c, 'bgClr'), ctx) };
       if (n === 'grpFill') return { t: 'group' };
     }
@@ -379,7 +380,7 @@
         if (R.a.spc) s.letterSpacing = f2(+R.a.spc / 100 * 4 / 3) + 'px';
         var col = textFill(R, ctx, o.defColor);
         if (R.hlink && !R.fill) col = C.css(C.colorOf({ localName: 'schemeClr', getAttribute: function () { return 'hlink'; }, firstElementChild: null }, ctx) || { rgb: [5, 99, 193], a: 1 });
-        if (R.hlink) { s.textDecoration = 'underline'; if (!R.fill || true) col = textFill({ fill: R.fill }, ctx, null) || C.css({ rgb: C.hex2rgb(ctx.theme.colors.hlink || '0563C1'), a: 1 }); }
+        if (R.hlink) { s.textDecoration = 'underline'; col = C.css({ rgb: C.hex2rgb(ctx.theme.colors.hlink || '0563C1'), a: 1 }); }
         if (col) s.color = col; else s.color = 'transparent';
         if (R.hl) { var hc = C.colorChild(R.hl, ctx); if (hc) s.backgroundColor = C.css(hc); }
         var t = rn.localName === 'fld' ? textOf1(rn) : textOf1(rn);
@@ -440,7 +441,7 @@
       var iw = w / Math.max(0.01, 1 - l - r), ih = h / Math.max(0.01, 1 - t - b), cp = uid('cp');
       var ext = rel ? rel.target.split('.').pop().toLowerCase() : '';
       var inner;
-      if (/^(emf|wmf)$/.test(ext) || !rel) inner = '<rect width="' + w + '" height="' + h + '" fill="#d9d9d9"/><path d="M' + f2(w * .3) + ' ' + f2(h * .65) + 'L' + f2(w * .45) + ' ' + f2(h * .4) + 'L' + f2(w * .6) + ' ' + f2(h * .6) + 'L' + f2(w * .7) + ' ' + f2(h * .5) + 'L' + f2(w * .8) + ' ' + f2(h * .65) + 'Z" fill="#a6a6a6"/>';
+      if (!rel) inner = '<rect width="' + w + '" height="' + h + '" fill="#d9d9d9"/><path d="M' + f2(w * .3) + ' ' + f2(h * .65) + 'L' + f2(w * .45) + ' ' + f2(h * .4) + 'L' + f2(w * .6) + ' ' + f2(h * .6) + 'L' + f2(w * .7) + ' ' + f2(h * .5) + 'L' + f2(w * .8) + ' ' + f2(h * .65) + 'Z" fill="#a6a6a6"/>';
       else inner = '<image data-media="' + esc(rel.target) + '" x="' + f2(-l * iw) + '" y="' + f2(-t * ih) + '" width="' + f2(iw) + '" height="' + f2(ih) + '" preserveAspectRatio="none" clip-path="url(#' + cp + ')"/>';
       defs.push('<clipPath id="' + cp + '"><path d="' + geo.d + '"/></clipPath>');
       var lnA = ln && ln.fill && ln.fill.t === 'solid' && ln.w ? ' stroke="' + C.css(ln.fill.c) + '" stroke-width="' + f2(e2p(ln.w)) + '"' : '';
@@ -463,7 +464,7 @@
       if (cust) {
         // setiap path kustom dapat berbeda isian, gambar ulang terpisah bila perlu
       }
-      el.innerHTML = '<svg class="geo" width="' + f2(Math.max(w, 1)) + '" height="' + f2(Math.max(h, 1)) + '" viewBox="0 0 ' + f2(Math.max(w, 1)) + ' ' + f2(Math.max(h, 1)) + '" overflow="visible"><defs>' + defs.join('') + '</defs>' + (ctxp._extra || '') + '<path d="' + geo.d + '" ' + fa + ' ' + la + evenodd + '/></svg>';
+      el.innerHTML = '<svg class="geo" width="' + f2(Math.max(w, 1)) + '" height="' + f2(Math.max(h, 1)) + '" viewBox="0 0 ' + f2(Math.max(w, 1)) + ' ' + f2(Math.max(h, 1)) + '" overflow="visible"><defs>' + defs.join('') + '</defs>' + (ctxp._extra || '') + (geo.paths && geo.paths.length > 1 || (geo.paths && geo.paths[0] && geo.paths[0].fill !== 'norm') ? multiPaths(geo.paths, fa, la) : '<path d="' + geo.d + '" ' + fa + ' ' + la + evenodd + '/>') + '</svg>';
     }
     applyEffects(el, sp, ctx, w, h, open);
     var avn = isPic && pth(sp, 'nvPicPr/nvPr'), avf = avn && (kid(avn, 'videoFile') || kid(avn, 'audioFile'));
@@ -540,6 +541,8 @@
       var dr = ctx.pkg.relOfType(ctx.path, 'diagramDrawing')[0], dd = dr && ctx.pkg.xml(dr.target);
       if (dd) { var tr = pth(dd.documentElement, 'spTree'); var o2 = Object.assign({}, o, { ox: 0, oy: 0 }); renderTree(tr, cctx(ctx, { path: dr.target }), el, o2); }
       else el.innerHTML = '<div class="ph-box">SmartArt</div>';
+    } else if (/\/ole$/.test(uri) && gd.getElementsByTagNameNS('*', 'pic')[0]) {
+      renderShape(gd.getElementsByTagNameNS('*', 'pic')[0], ctx, parent, o); return;
     } else el.innerHTML = '<div class="ph-box">Object not supported</div>';
     parent.appendChild(el);
   }
@@ -566,7 +569,7 @@
       else div.style.background = 'linear-gradient(' + (((fl.ang || 0) + 90) % 360) + 'deg,' + st + ')';
     } else if (fl.t === 'blip') {
       var path = ctx._bgPath, rel = ctx.pkg.relBy(ctx._bgOwner, fl.rid);
-      if (rel) { div.dataset.bgmedia = rel.target; div.style.backgroundSize = '100% 100%'; div.style.backgroundRepeat = 'no-repeat'; }
+      if (rel) { div.dataset.bgmedia = rel.target; if (fl.tile) { div.dataset.tile = fl.tile.sx + ',' + fl.tile.sy; div.style.backgroundRepeat = 'repeat'; } else { div.style.backgroundSize = '100% 100%'; div.style.backgroundRepeat = 'no-repeat'; } }
     }
   }
 
@@ -601,15 +604,42 @@
     renderTree(treeOf(main), ctx, root, ctx.kind === 'slide' ? o : { edit: false });
     return { root: root, ctx: ctx, w: W, h: H };
   }
+  // bentuk bawaan berlapis, misalnya wajah smiley dan kubus
+  function multiPaths(paths, fa, la) {
+    var out = '';
+    // isian semua lapisan dulu, lalu garis di atasnya
+    paths.forEach(function (p) {
+      if (p.fill === 'none' || fa === 'fill="none"') return;
+      out += '<path d="' + p.d + '" ' + fa + ' stroke="none"/>';
+      if (p.fill !== 'norm') out += '<path d="' + p.d + '" fill="' + (/^darken/.test(p.fill) ? '#000' : '#fff') + '" fill-opacity="' + (/Less$/.test(p.fill) ? 0.2 : 0.4) + '" stroke="none"/>';
+    });
+    paths.forEach(function (p) { if (p.stroke) out += '<path d="' + p.d + '" fill="none" ' + la + '/>'; });
+    return out;
+  }
+  // isian gambar berubin pada bentuk SVG
+  function tileImage(el, u) {
+    var sc = el.getAttribute('data-tile').split(','), im = new Image();
+    im.onload = function () {
+      var svg = el.ownerSVGElement; if (!svg) return;
+      var ns = 'http://www.w3.org/2000/svg', defs = svg.querySelector('defs'), id = uid('tl');
+      var pw = im.naturalWidth * sc[0], ph = im.naturalHeight * sc[1];
+      var pat = document.createElementNS(ns, 'pattern'); pat.setAttribute('id', id); pat.setAttribute('patternUnits', 'userSpaceOnUse'); pat.setAttribute('width', pw); pat.setAttribute('height', ph);
+      var i2 = document.createElementNS(ns, 'image'); i2.setAttribute('href', u); i2.setAttribute('width', pw); i2.setAttribute('height', ph); pat.appendChild(i2); defs.appendChild(pat);
+      var r = document.createElementNS(ns, 'rect'); r.setAttribute('x', 0); r.setAttribute('y', 0); r.setAttribute('width', svg.getAttribute('width')); r.setAttribute('height', svg.getAttribute('height')); r.setAttribute('fill', 'url(#' + id + ')');
+      var cpa = el.getAttribute('clip-path'); if (cpa) r.setAttribute('clip-path', cpa);
+      el.parentNode.replaceChild(r, el);
+    };
+    im.src = u;
+  }
   // setelah dipasang ke dokumen, isi gambar of paket
   function hydrate(root, pkg) {
     var els = root.querySelectorAll('[data-media]');
     for (var i = 0; i < els.length; i++) (function (el) {
       var p = el.getAttribute('data-media'); if (!p) return;
-      pkg.mediaUrl(p, function (u) { if (el.tagName.toLowerCase() === 'image') { el.setAttribute('href', u); } else el.src = u; });
+      pkg.mediaUrl(p, function (u) { if (el.tagName.toLowerCase() === 'image') { el.setAttribute('href', u); if (el.getAttribute('data-tile')) tileImage(el, u); } else el.src = u; });
     })(els[i]);
     var bgs = root.querySelectorAll('[data-bgmedia]');
-    for (var j = 0; j < bgs.length; j++) (function (el) { pkg.mediaUrl(el.getAttribute('data-bgmedia'), function (u) { el.style.backgroundImage = 'url(' + u + ')'; }); })(bgs[j]);
+    for (var j = 0; j < bgs.length; j++) (function (el) { pkg.mediaUrl(el.getAttribute('data-bgmedia'), function (u) { el.style.backgroundImage = 'url(' + u + ')'; var t = el.dataset.tile; if (t) { var im = new Image(); im.onload = function () { var sc = t.split(','); el.style.backgroundSize = f2(im.naturalWidth * sc[0]) + 'px ' + f2(im.naturalHeight * sc[1]) + 'px'; }; im.src = u; } }); })(bgs[j]);
   }
   // kecilkan teks yang meluap pada kotak dengan normAutofit
   function autofit(root) {

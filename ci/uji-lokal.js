@@ -131,6 +131,10 @@ module.exports = async (page, catat, out) => {
   await ev(async (b) => { await Home.openBytes(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)), 'bagan'); }, cb64); await sleep(1500);
   const chr = await ev(async () => { const n = OXE.slidePaths(App.S.pkg).length, out = []; for (let i = 0; i < n; i++) { App.showSlide(i, true); await new Promise((r) => setTimeout(r, 250)); const sv = document.querySelector('#stage svg[font-family]'); out.push(sv ? sv.querySelectorAll('rect,path,circle').length : 0); } return { n: n, out: out, txt: [...document.querySelectorAll('#stage svg text')].some((t) => /Share|Scatter/.test(t.textContent)) }; });
   ok(chr.n === 10 && chr.out.every((c) => c >= 3), 'sepuluh jenis bagan tergambar (' + chr.out.join(',') + ')');
+  const cb2 = fs.readFileSync(path.join(__dirname, 'data', 'charts2.pptx')).toString('base64');
+  await ev(async (b) => { await Home.openBytes(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)), 'bagan2'); }, cb2); await sleep(1500);
+  const chr2 = await ev(async () => { const n = OXE.slidePaths(App.S.pkg).length, out = []; for (let i = 0; i < n; i++) { App.showSlide(i, true); await new Promise((r) => setTimeout(r, 250)); const sv = document.querySelector('#stage svg[font-family]'); out.push(sv ? sv.querySelectorAll('rect,path,circle,polygon').length : 0); } return { n: n, out: out }; });
+  ok(chr2.n === 6 && chr2.out.every((c) => c >= 3), 'radar, bubble, kolom 3-D, pie 3-D tergambar (' + chr2.out.join(',') + ')');
   await ev(() => { document.getElementById('btnBack') && document.getElementById('btnBack').click(); }); await sleep(300);
 
   // berkas bukan pptx ditolak ramah

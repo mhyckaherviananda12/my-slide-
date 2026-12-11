@@ -140,4 +140,8 @@ module.exports = async (page, catat, out) => {
   // berkas bukan pptx ditolak ramah
   await ev(() => Home.openBytes(new Uint8Array([1, 2, 3, 4, 5]), 'rusak.pptx')); await sleep(400);
   ok(await ev(() => !document.getElementById('modal').hidden), 'berkas rusak menampilkan pesan, bukan crash');
+  await ev(() => { document.getElementById('modal').hidden = true; });
+
+  // fitur lanjutan diuji sekali pada ukuran tablet
+  if (!phone) await require('./uji-fitur.js')(page, catat, out);
 };

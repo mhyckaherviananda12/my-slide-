@@ -471,10 +471,10 @@
   }
 
   // ---------- ekspor ----------
-  function reachable(pkg) {
-    var seen = {}, q = ['/'];
+  function reachable(pkg, over) {
+    var seen = {}, q = ['/']; over = over || {};
     function walk(part) { // part: '' untuk akar
-      var rp = part === '' ? '_rels/.rels' : C.relPathOf(part); var d = pkg.xml(rp); if (!d) return;
+      var rp = part === '' ? '_rels/.rels' : C.relPathOf(part); var d = over[rp] ? C.parse(over[rp]) : pkg.xml(rp); if (!d) return;
       kids(d.documentElement, 'Relationship').forEach(function (r) {
         if (at(r, 'TargetMode') === 'External') return;
         var t = at(r, 'Target'), p = t.charAt(0) === '/' ? t.slice(1) : C.resolve(part === '' ? 'x' : part, t);
@@ -483,12 +483,26 @@
     }
     walk(''); return seen;
   }
+  // relasi yang tidak lagi dirujuk (gambar, bagan, media, tautan dari objek yang sudah dihapus) dibuang saat ekspor
+  function prunedRels(pkg) {
+    var out = {}, RNS = C.NSMAP.r, ex = /\/(image|chart|media|video|audio|hyperlink|oleObject|package)$/;
+    Object.keys(pkg.text).concat(Object.keys(pkg.docs)).forEach(function (p) {
+      if (!/^ppt\/(slides|slideLayouts|slideMasters)\/[^/]+\.xml$/.test(p) || out[C.relPathOf(p)]) return;
+      var d = pkg.xml(p), rd = pkg.xml(C.relPathOf(p)); if (!d || !rd) return;
+      var used = {}, all = d.getElementsByTagName('*');
+      for (var i = 0; i < all.length; i++) { var at2 = all[i].attributes; for (var j = 0; j < at2.length; j++) if (at2[j].namespaceURI === RNS || /^r:/.test(at2[j].name)) used[at2[j].value] = 1; }
+      var cl = C.parse(C.ser(rd)), ch = false, isSlide = /^ppt\/slides\//.test(p);
+      kids(cl.documentElement, 'Relationship').forEach(function (r) { var t = at(r, 'Type'); if ((ex.test(t) || isSlide && /\/slide$/.test(t)) && !used[at(r, 'Id')]) { cl.documentElement.removeChild(r); ch = true; } });
+      if (ch) out[C.relPathOf(p)] = C.ser(cl);
+    });
+    return out;
+  }
   function exportBytes(pkg) {
-    var reach = reachable(pkg), ctDoc = pkg.xml('[Content_Types].xml'), clone = C.parse(C.ser(ctDoc)), root = clone.documentElement, keep = {};
+    var over = prunedRels(pkg), reach = reachable(pkg, over), ctDoc = pkg.xml('[Content_Types].xml'), clone = C.parse(C.ser(ctDoc)), root = clone.documentElement, keep = {};
     kids(root, 'Override').forEach(function (o) { var p = at(o, 'PartName').slice(1); if (!reach[p] && p !== 'ppt/presentation.xml') root.removeChild(o); });
     var skip = {};
     pkg.zip.forEach(function (p, f) { if (f.dir) return; if (p === '[Content_Types].xml' || p === '_rels/.rels') return; if (/\.rels$/.test(p)) { var part = p.replace(/_rels\//, '').replace(/\.rels$/, ''); if (!reach[part] && part !== 'ppt/presentation.xml') skip[p] = 1; return; } if (!reach[p]) skip[p] = 1; });
-    pkg.exportOverride = { ct: C.ser(clone), skip: skip };
+    pkg.exportOverride = { ct: C.ser(clone), skip: skip, replace: over };
     return pkg.toBytes();
   }
 

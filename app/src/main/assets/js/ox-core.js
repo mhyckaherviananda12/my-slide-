@@ -162,7 +162,8 @@
     var nz = new JSZip(), ctx = ex ? (ex.ct.indexOf('<?xml') !== 0 ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + ex.ct : ex.ct) : null, skip = ex ? ex.skip : {};
     var ctf = self.zip.file('[Content_Types].xml');
     nz.file('[Content_Types].xml', ctx || ctf.async('uint8array'), { createFolders: false });
-    self.zip.forEach(function (p, f) { if (f.dir || p === '[Content_Types].xml' || skip[p]) return; nz.file(p, f.async('uint8array'), { createFolders: false, date: f.date }); });
+    var rep = ex && ex.replace || {};
+    self.zip.forEach(function (p, f) { if (f.dir || p === '[Content_Types].xml' || skip[p]) return; nz.file(p, rep[p] ? (rep[p].indexOf('<?xml') !== 0 ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + rep[p] : rep[p]) : f.async('uint8array'), { createFolders: false, date: f.date }); });
     return nz.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 }, mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
   };
 

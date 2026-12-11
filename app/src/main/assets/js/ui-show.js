@@ -220,7 +220,7 @@
     var cv = document.createElement('canvas'); cv.id = 'inkLayer'; show.insertBefore(cv, hudEl);
     var lz = U.el('div'); lz.id = 'laserDot'; lz.hidden = true; show.appendChild(lz);
     var nav = U.el('div'); nav.id = 'showNav'; nav.hidden = true; show.appendChild(nav);
-    var panel = U.el('div'); panel.id = 'presPanel'; panel.innerHTML = '<div class="presTop"><span id="presCount"></span><span id="presTimer">0:00</span><button id="presPause" title="Pause timer">❚❚</button><button id="presReset" title="Restart timer">↺</button><span id="presClock"></span></div><div class="presLbl">Next</div><div id="presNext"></div><div class="presLbl">Notes <button id="nzOut">A−</button><button id="nzIn">A+</button></div><div id="presNotes"></div>';
+    var panel = U.el('div'); panel.id = 'presPanel'; panel.innerHTML = '<div class="presTop"><span id="presCount"></span><span id="presTimer">0:00</span><button id="presPause" title="Pause timer">❚❚</button><button id="presReset" title="Restart timer">↺</button><span id="presClock"></span></div><div class="presLbl" id="presNextLbl">Next</div><div id="presNext"></div><div class="presLbl">Notes <button id="nzOut">A−</button><button id="nzIn">A+</button></div><div id="presNotes"></div>';
     show.appendChild(panel);
     var time = U.el('span'); time.id = 'showTime'; hudEl.insertBefore(time, $('showEnd'));
     function hb(label, title, fn, tool) { var b = U.el('button', 'hb', label); b.title = title; if (tool) b.dataset.tool = tool; b.onclick = function (e) { e.stopPropagation(); fn(); hud(); }; hudEl.insertBefore(b, $('showEnd')); return b; }

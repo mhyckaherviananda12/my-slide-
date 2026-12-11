@@ -141,7 +141,7 @@
 
   // ---------- dialog ----------
   function modal(build) {
-    var back = $('modal'), box = $('modalBox'); box.innerHTML = '';
+    var back = $('modal'), box = $('modalBox'); box.innerHTML = ''; box.classList.remove('wide');
     function close() { back.hidden = true; box.innerHTML = ''; }
     build(box, close); paintIcons(box); back.hidden = false;
     back.onpointerdown = function (e) { if (e.target === back) close(); };

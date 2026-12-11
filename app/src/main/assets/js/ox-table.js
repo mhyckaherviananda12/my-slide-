@@ -276,7 +276,7 @@
     var val2I = ax1 ? axInfo(ax1.val) : null;
     // rentang nilai per skala
     function range(inGroups, info, stackedPct) {
-      var tgt = Math.max(3, Math.min(10, Math.round(((horiz ? (R - L) * 0.7 : (B - T) * 0.75)) / (baseSz * 0.75 * (horiz ? 4 : 2.6)))));
+      var tgt = Math.max(3, Math.min(8, Math.round(((horiz ? (R - L) * 0.7 : (B - T) * 0.75)) / (baseSz * 0.75 * (horiz ? 5 : 4.2)))));
       var mx = -Infinity, mn = Infinity, st = {};
       series.forEach(function (s) {
         if (inGroups.indexOf(s.grp) < 0) return;

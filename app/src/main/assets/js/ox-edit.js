@@ -222,6 +222,9 @@
     if (o.spc != null) { if (o.spc) rp.setAttribute('spc', Math.round(o.spc)); else rp.removeAttribute('spc'); }
     if (o.cap != null) { if (o.cap) rp.setAttribute('cap', o.cap); else rp.removeAttribute('cap'); }
     if (o.color !== undefined) { if (o.color) putOrdered(rp, solid(d, o.color), ORD_R, FILLN); }
+    if (o.fillXml) putOrdered(rp, C.fromXml(d, o.fillXml), ORD_R, FILLN);
+    if (o.lnXml !== undefined) { kids(rp, 'ln').forEach(function (c) { rp.removeChild(c); }); if (o.lnXml) putOrdered(rp, C.fromXml(d, o.lnXml), ORD_R); }
+    if (o.effXml !== undefined) { kids(rp, 'effectLst').forEach(function (c) { rp.removeChild(c); }); if (o.effXml) putOrdered(rp, C.fromXml(d, o.effXml), ORD_R); }
     if (o.hl !== undefined) { kids(rp, 'highlight').forEach(function (c) { rp.removeChild(c); }); if (o.hl) putOrdered(rp, C.fromXml(d, '<a:highlight><a:srgbClr val="' + o.hl + '"/></a:highlight>'), ORD_R); }
     if (o.font) putOrdered(rp, C.fromXml(d, '<a:latin typeface="' + esc(o.font) + '"/>'), ORD_R);
     if (o.link) putOrdered(rp, C.fromXml(d, '<a:hlinkClick r:id="' + o.link + '"/>'), ORD_R);

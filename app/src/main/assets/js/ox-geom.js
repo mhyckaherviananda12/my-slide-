@@ -251,7 +251,7 @@
       paths.push({ d: d, fill: p.f || 'norm', stroke: p.s !== 0 });
       all += d;
     });
-    var tr = D.r ? [val(D.r[0]), val(D.r[1]), val(D.r[2]), val(D.r[3])] : null;
+    var tr = D.r ? [val(D.r[0]), val(D.r[1]), w - val(D.r[2]), h - val(D.r[3])] : null; // sisipan kiri, atas, kanan, bawah
     var open = /^(line|straightConnector1|bentConnector\d|curvedConnector\d)$/.test(name);
     return { d: all, paths: paths, tr: tr, open: open };
   }

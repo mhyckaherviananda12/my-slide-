@@ -420,5 +420,5 @@
     if (k === 'g') { e.preventDefault(); if (e.shiftKey) App.ungroup(); else App.group(); }
   });
   App.sizeDialog = sizeDialog; App.headerFooter = headerFooterDialog; App.replaceDialog = replaceDialog; App.distribute = distribute; App.setEffect = setEffect;
-  RB.more = { shadowXml: shadowXml, glowXml: glowXml, applyHF: applyHF, replaceAll: replaceAllText, caseFn: caseFn };
+  RB.more = { effectsMenu: effectsMenu, setEffect: setEffect, sizeDialog: sizeDialog, distribute: distribute, shadowXml: shadowXml, glowXml: glowXml, applyHF: applyHF, replaceAll: replaceAllText, caseFn: caseFn };
 })(window);

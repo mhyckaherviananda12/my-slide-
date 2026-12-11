@@ -172,7 +172,8 @@
     return { x: x1 / PXE, y: y1 / PXE, w: (x2 - x1) / PXE, h: (y2 - y1) / PXE };
   }
   var HANDLES = [[-1, -1, 'nwse'], [0, -1, 'ns'], [1, -1, 'nesw'], [1, 0, 'ew'], [1, 1, 'nwse'], [0, 1, 'ns'], [-1, 1, 'nesw'], [-1, 0, 'ew']];
-  function drawSel() {
+  function drawSel() { drawSel0(); var L = $('selLayer'); (App.selHooks || []).forEach(function (f) { try { f(L); } catch (e) { console.error(e); } }); }
+  function drawSel0() {
     var L = $('selLayer'); L.innerHTML = ''; hideCtx();
     if (!S.r) return;
     if (gridOn) L.appendChild(U.el('div', 'grid', '', { style: 'background-image:linear-gradient(#0000001a 1px,transparent 1px),linear-gradient(90deg,#0000001a 1px,transparent 1px);background-size:' + (S.r.w / 20) + 'px ' + (S.r.w / 20) + 'px' }));

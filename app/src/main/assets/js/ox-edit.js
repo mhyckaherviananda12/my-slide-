@@ -243,9 +243,9 @@
     if (o.bu) {
       var BU = ['buNone', 'buAutoNum', 'buChar', 'buBlip'], el;
       if (o.bu === 'none') el = C.fromXml(d, '<a:buNone/>');
-      else if (o.bu === 'num') { el = C.fromXml(d, '<a:buAutoNum type="arabicPeriod"/>'); }
-      else el = C.fromXml(d, '<a:buChar char="•"/>');
-      if (o.bu !== 'none') { if (!pp.hasAttribute('marL') || pp.getAttribute('marL') === '0') { pp.setAttribute('marL', '342900'); pp.setAttribute('indent', '-342900'); } putOrdered(pp, C.fromXml(d, '<a:buFont typeface="Arial"/>'), ORD_P); }
+      else if (o.bu === 'num') { el = C.fromXml(d, '<a:buAutoNum type="' + esc(o.buNum || 'arabicPeriod') + '"/>'); }
+      else el = C.fromXml(d, '<a:buChar char="' + esc(o.buChar || '•') + '"/>');
+      if (o.bu !== 'none') { if (!pp.hasAttribute('marL') || pp.getAttribute('marL') === '0') { pp.setAttribute('marL', '342900'); pp.setAttribute('indent', '-342900'); } putOrdered(pp, C.fromXml(d, '<a:buFont typeface="' + esc(o.bu === 'num' ? (o.buFont || '+mj-lt') : (o.buFont || 'Arial')) + '"/>'), ORD_P); }
       putOrdered(pp, el, ORD_P, BU);
     }
   }

@@ -436,7 +436,7 @@
   function textEmpty(sp) { var tb = kid(sp, 'txBody'); if (!tb) return true; return kids(tb, 'p').every(function (p) { return textOf(p).length === 0; }); }
 
   function renderShape(sp, ctx, parent, o) {
-    var n = sp.localName, hid = pth(sp, 'nvSpPr/cNvPr') || pth(sp, 'nvPicPr/cNvPr') || pth(sp, 'nvCxnSpPr/cNvPr');
+    var n = sp.localName, hid = pth(sp, 'nvSpPr/cNvPr') || pth(sp, 'nvPicPr/cNvPr') || pth(sp, 'nvCxnSpPr/cNvPr') || pth(sp, 'nvGrpSpPr/cNvPr') || pth(sp, 'nvGraphicFramePr/cNvPr');
     if (hid && at(hid, 'hidden') === '1' && !o.showHidden) return null;
     var xf = effXfrm(sp, ctx); if (!xf) return null;
     var pc = phChain(ctx, sp), chainSp = pc.filter(Boolean);
@@ -531,6 +531,7 @@
     });
   }
   function renderGroup(gp, ctx, parent, o) {
+    var hg = pth(gp, 'nvGrpSpPr/cNvPr'); if (hg && at(hg, 'hidden') === '1' && !(o && o.showHidden)) return;
     var xf = readX(pth(gp, 'grpSpPr/xfrm')); if (!xf) return;
     var el = document.createElement('div'); el.className = 'shp grp'; el.__node = gp; el.__xf = xf; linkAttrs(el, gp);
     var s = el.style, w = e2p(xf.cx), h = e2p(xf.cy);
@@ -549,6 +550,7 @@
 
   // ---------- bingkai grafis (tabel, bagan, SmartArt) ----------
   function renderFrame(gf, ctx, parent, o) {
+    var hf = pth(gf, 'nvGraphicFramePr/cNvPr'); if (hf && at(hf, 'hidden') === '1' && !(o && o.showHidden)) return;
     var xf = readX(kid(gf, 'xfrm')); if (!xf) { var pcx = phChain(ctx, gf); for (var i = 0; i < 2 && !xf; i++) if (pcx[i]) xf = readX(xfrmEl(pcx[i])); }
     if (!xf) return;
     var el = document.createElement('div'); el.className = 'shp frame'; el.__node = gf; el.__xf = xf;
@@ -654,6 +656,7 @@
   }
   // setelah dipasang ke dokumen, isi gambar of paket
   function hydrate(root, pkg) {
+    try { if (root.isConnected) autofit(root); } catch (e) { }
     var els = root.querySelectorAll('[data-media]');
     for (var i = 0; i < els.length; i++) (function (el) {
       var p = el.getAttribute('data-media'); if (!p) return;
@@ -688,9 +691,18 @@
   function autofit(root) {
     var boxes = root.querySelectorAll('.tx[data-autofit]');
     for (var i = 0; i < boxes.length; i++) {
-      var b = boxes[i]; if (b.__prompt) continue;
-      var avail = b.clientHeight, need = b.scrollHeight;
-      if (need <= avail + 1 && b.__scale >= 1) continue;
+      var b = boxes[i]; if (b.__prompt || b.isContentEditable) continue;
+      var ps = Array.prototype.filter.call(b.children, function (c) { return c.offsetParent !== null || c.getClientRects().length; }); if (!ps.length) continue;
+      var bh = b.getBoundingClientRect().height; if (!bh) continue;
+      var els = b.querySelectorAll('*'), s0 = b.__scale || 1;
+      Array.prototype.forEach.call(els, function (e) { if (!e.__o) e.__o = { fs: e.style.fontSize, lh: e.style.lineHeight, mt: e.style.marginTop, mb: e.style.marginBottom }; });
+      var px = function (v, f) { return /px$/.test(v || '') ? f2(parseFloat(v) * f) + 'px' : v; };
+      var apply = function (f) { Array.prototype.forEach.call(els, function (e) { var o = e.__o; if (o.fs) e.style.fontSize = px(o.fs, f); if (o.lh) e.style.lineHeight = px(o.lh, f); if (o.mt) e.style.marginTop = px(o.mt, f); if (o.mb) e.style.marginBottom = px(o.mb, f); }); };
+      var need = function () { var a = ps[0].getBoundingClientRect(), z = ps[ps.length - 1].getBoundingClientRect(); return z.bottom - a.top; };
+      var fits = function (s) { apply(s / s0); return need() <= bh + 0.5; };
+      if (fits(1)) { b.__fit = 1; continue; }
+      var lo = 0.25, hi = 1; for (var k = 0; k < 8; k++) { var mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+      apply(lo / s0); b.__fit = lo;
     }
   }
   g.OXR_text = function (sp, ctx, host, o) { return renderText(sp, ctx, host, o); };

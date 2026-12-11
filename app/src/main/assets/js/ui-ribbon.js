@@ -210,9 +210,11 @@
     ];
   };
   tabs.show = function () {
+    var pv = function () { try { return localStorage.getItem('myslide.presenter') === '1'; } catch (e) { return false; } };
     return [
       grp('Start Slide Show', [btn('From Beginning', 'present', function () { App.present(0); }, { big: true }), btn('From Current Slide', 'play', function () { App.present(S.cur); }, { big: true })]),
-      grp('Set Up', [btn('Hide Slide', 'close', function () { var p = App.curPath(), d = S.pkg.xml(p), hid = d.documentElement.getAttribute('show') === '0'; App.mutate(function () { if (hid) d.documentElement.removeAttribute('show'); else d.documentElement.setAttribute('show', '0'); S.pkg.touch(d); }); U.toast(hid ? 'Slide will be shown' : 'Slide will be skipped in the show'); App.refreshThumb(); }, { big: true, on: function () { var p = App.curPath(); return p && S.pkg.xml(p).documentElement.getAttribute('show') === '0'; } })])
+      grp('Monitors', [btn('Presenter View', null, function (b) { var on = !pv(); try { localStorage.setItem('myslide.presenter', on ? '1' : '0'); } catch (e) { } b.classList.toggle('on', on); U.toast(on ? 'Presenter View is on: notes, next slide and timer' : 'Presenter View is off'); }, { big: true, glyph: '⧉', on: pv })]),
+      grp('Set Up', [btn('Set Up Slide Show', null, function () { App.setupShow(); }, { big: true, glyph: '⚙' }), btn('Rehearse Timings', null, function () { App.rehearse(); }, { big: true, glyph: '⏱' }), btn('Hide Slide', 'close', function () { var p = App.curPath(), d = S.pkg.xml(p), hid = d.documentElement.getAttribute('show') === '0'; App.mutate(function () { if (hid) d.documentElement.removeAttribute('show'); else d.documentElement.setAttribute('show', '0'); S.pkg.touch(d); }); U.toast(hid ? 'Slide will be shown' : 'Slide will be skipped in the show'); App.refreshThumb(); }, { big: true, on: function () { var p = App.curPath(); return p && S.pkg.xml(p).documentElement.getAttribute('show') === '0'; } })])
     ];
   };
   tabs.view = function () {

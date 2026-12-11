@@ -229,3 +229,41 @@ i[data-ic] svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width
 .ribbon .lbl{font-size:12px;color:var(--mt);min-width:38px}.ribbon input[type=number]{background:#1f1f1f;color:var(--tx);border:1px solid var(--ln);border-radius:4px;padding:3px 5px;height:26px}
 #modalBox.wide{max-width:min(940px,96vw);width:96vw}
 .dgrid table{font-size:13px}.dgrid th{background:#2a2a2a;color:#aaa;font-weight:400;padding:2px 6px;position:sticky;top:0}.dgrid td{padding:0;border:1px solid #444}.dgrid input{width:96px;border:0;background:#1d1d1d;color:#eee;padding:6px;font:inherit}.dgrid input:focus{outline:2px solid var(--ac);background:#111}.dgrid input[disabled]{color:#777}
+
+#inkLayer{position:absolute;left:0;top:0;pointer-events:none;z-index:3}
+#show.inking{cursor:crosshair;touch-action:none}
+#show[data-tool=laser]{cursor:none}
+#laserDot{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(#fff 0 18%,#ff2a2a 30%,rgba(255,0,0,.55) 60%,transparent 72%);box-shadow:0 0 14px 4px rgba(255,0,0,.6);pointer-events:none;z-index:9}
+#show.blank-b::after,#show.blank-w::after{content:'';position:absolute;inset:0;z-index:6;background:#000}
+#show.blank-w::after{background:#fff}
+#showHud{z-index:7;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#showHud .hb{font-size:16px;min-width:38px;padding:0 8px}
+#showHud .hb.on{background:var(--ac)}
+#show:not(.rehearse) #showTime{display:none}
+#showTime{color:#ffd27a;font:600 13px Carlito,sans-serif;min-width:90px;text-align:center}
+#show.rehearse #showHud{opacity:1}
+#presPanel{display:none}
+#show.presenter{background:#161616;cursor:default}
+#show.presenter #showStage,#show.presenter #inkLayer{left:16px;top:16px;right:calc(34% + 8px);bottom:76px;width:auto;height:auto}
+#show.presenter #inkLayer{right:auto;bottom:auto}
+#show.presenter #showHud{opacity:1;left:calc(33% - 4px);bottom:calc(14px + var(--safe-b))}
+#show.presenter #presPanel{display:flex;flex-direction:column;gap:8px;position:absolute;right:16px;top:16px;bottom:16px;width:calc(34% - 24px);color:#ddd;z-index:4}
+.presTop{display:flex;align-items:center;gap:8px;font-size:14px;flex-wrap:wrap}
+#presTimer{font:700 26px Carlito,sans-serif;color:#fff;margin-left:auto}
+#presClock{color:#aaa}
+.presTop button,.presLbl button{background:#333;color:#eee;border-radius:6px;padding:3px 9px;font-size:13px}
+.presLbl{font-size:12px;color:#9a9a9a;text-transform:uppercase;letter-spacing:.05em;display:flex;gap:6px;align-items:center}
+.presLbl button{margin-left:4px}
+#presNext{background:#000;border-radius:4px;min-height:60px;overflow:hidden;flex:none}
+#presNext .pv{position:relative;overflow:hidden}
+.presend{color:#888;padding:20px;text-align:center}
+#presNotes{flex:1;overflow:auto;background:#202020;border-radius:6px;padding:10px 12px;font-size:18px;line-height:1.45;white-space:pre-wrap;color:#f2f2f2;user-select:text;-webkit-user-select:text}
+#presNotes.empty{color:#777;font-style:italic}
+@media (orientation:portrait){#show.presenter #showStage,#show.presenter #inkLayer{right:16px;bottom:52%}#show.presenter #presPanel{left:16px;width:auto;top:49%;bottom:76px}#show.presenter #showHud{left:50%}}
+#showNav{position:absolute;inset:0;background:rgba(10,10,10,.96);z-index:8;overflow:auto;padding:12px 16px}
+.navhd{display:flex;align-items:center;justify-content:space-between;color:#ddd;margin-bottom:10px}
+.navhd button{color:#fff;font-size:20px;min-width:40px;height:40px}
+.navgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.navth{display:flex;flex-direction:column;align-items:center;gap:4px;color:#bbb;padding:5px;border-radius:6px;border:2px solid transparent}
+.navth.on{border-color:var(--ac)}
+.navth .pv{position:relative;overflow:hidden;background:#fff}

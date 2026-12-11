@@ -1,0 +1,6 @@
+Perangkat: sdk_gphone64_x86_64, Android 13
+WebView:   Current WebView package (name, version): (com.google.android.webview, 109.0.5414.123)
+Physical size: 2560x1800
+LULUS  pasang APK
+GAGAL  WebView dapat diperiksa
+GAGAL  halaman termuat (dapat: CDPFAIL connect ECONNREFUSED 127.0.0.1:9222)

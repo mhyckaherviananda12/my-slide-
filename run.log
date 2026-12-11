@@ -1,0 +1,13 @@
+Perangkat: sdk_gphone64_x86_64, Android 13
+WebView:   Current WebView package (name, version): (com.google.android.webview, 109.0.5414.123)
+Physical size: 2560x1800
+Performing Streamed Install
+Success
+LULUS  pasang APK
+ci/data/charts.pptx: 1 file pushed, 0 skipped. 6.2 MB/s (99504 bytes in 0.015s)
+ci/data/charts2.pptx: 1 file pushed, 0 skipped. 67.4 MB/s (70897 bytes in 0.001s)
+ci/data/contoh-luar.pptx: 1 file pushed, 0 skipped. 210.6 MB/s (1412650 bytes in 0.006s)
+ci/data/t.mp4: 1 file pushed, 0 skipped. 58.8 MB/s (28639 bytes in 0.000s)
+Starting: Intent { cmp=app.myslide/.MainActivity }
+GAGAL  WebView dapat diperiksa
+GAGAL  halaman termuat (dapat: CDPFAIL connect ECONNREFUSED 127.0.0.1:9222)

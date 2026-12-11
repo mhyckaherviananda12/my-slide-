@@ -18,7 +18,7 @@
     var d = pkg.xml('[Content_Types].xml'); if (!d) return;
     C.kids(d.documentElement, 'Override').forEach(function (o) { if (o.getAttribute('PartName') === '/ppt/presentation.xml' && /template\.main|macroEnabled/.test(o.getAttribute('ContentType'))) { o.setAttribute('ContentType', 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml'); pkg.touch(d); } });
   }
-  function openBytes(bytes, name, id, fav) {
+  function openBytes(bytes, name, id, fav, uri) {
     busy(true, 'Opening ' + (name || 'file') + '…');
     var head = bytes && bytes.length > 3 ? String.fromCharCode(bytes[0], bytes[1]) : '';
     if (head !== 'PK') { busy(false); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'Unsupported format')); b.appendChild(U.el('p', null, /\.ppt$/i.test(name || '') || head === '\xD0\xCF' ? 'Legacy .ppt files (PowerPoint 97–2003) cannot be opened yet. Open it in PowerPoint, choose Save As .pptx, then open it here again.' : 'This file is not a valid .pptx presentation.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); return Promise.resolve(); }
@@ -27,11 +27,11 @@
       fixTemplateType(pkg);
       if (!E.slidePaths(pkg).length) throw new Error('The presentation contains no slides');
       name = String(name || 'Presentation').replace(/\.(pptx|ppsx|potx|pptm)$/i, '');
-      var rec = id ? Promise.resolve() : (id = U.uid(), U.Store.put({ id: id, name: name, bytes: bytes, mod: Date.now(), fav: !!fav, size: bytes.length }).catch(function () { }));
-      return rec.then(function () { return new Promise(function (res) { setTimeout(function () { App.openPackage(pkg, name, id, fav); busy(false); res(); }, 30); }); });
+      var rec = id ? Promise.resolve() : (id = U.uid(), U.Store.put({ id: id, name: name, bytes: bytes, mod: Date.now(), fav: !!fav, size: bytes.length, uri: uri || null }).catch(function () { }));
+      return rec.then(function () { return new Promise(function (res) { setTimeout(function () { App.openPackage(pkg, name, id, fav); S.uri = uri || null; busy(false); res(); }, 30); }); });
     }).catch(function (e) { busy(false); console.error(e); U.modal(function (b, close) { b.appendChild(U.el('h3', null, 'The file could not be opened')); b.appendChild(U.el('p', null, 'The file is damaged or is not a valid .pptx presentation (' + U.esc(e.message || e) + ').')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); b.appendChild(bt); }); });
   }
-  function openFile() { Native.openFile(MIME).then(function (f) { if (f) openBytes(f.bytes, f.name); }); }
+  function openFile() { Native.openFile(MIME).then(function (f) { if (f) openBytes(f.bytes, f.name, null, false, f.uri); }); }
   function newFromTemplate(t) {
     busy(true, 'Creating presentation…');
     return E.newDeck().then(function (pkg) {
@@ -63,7 +63,7 @@
         row.onclick = function (e) {
           if (e.target.closest('.fav')) { r.fav = !r.fav; U.Store.put(r).then(renderFiles); return; }
           if (e.target.closest('.del')) { U.confirmBox('Remove from list', '"' + r.name + '" will be removed from app storage. Files you already saved to your device are not affected.', 'Delete', function () { U.Store.del(r.id).then(renderFiles); }); return; }
-          U.Store.get(r.id).then(function (rec) { openBytes(rec.bytes, rec.name, rec.id, rec.fav); });
+          U.Store.get(r.id).then(function (rec) { openBytes(rec.bytes, rec.name, rec.id, rec.fav, rec.uri); });
         };
         box.appendChild(row);
       }); U.paintIcons(box);
@@ -85,7 +85,7 @@
   g.Home = { openFile: openFile, openBytes: openBytes, go: function (w) { var b = document.querySelector('#rail [data-go=' + w + ']'); b && b.click(); } };
 
   // ---------- berkas masuk of aplikasi lain ----------
-  window.onAndroidIncoming = function () { var f = Native.takeIncoming(); if (f) { var go = function () { openBytes(f.bytes, f.name); }; if (S.pkg) App.closeDoc().then(go); else go(); } };
+  window.onAndroidIncoming = function () { var f = Native.takeIncoming(); if (f) { var go = function () { openBytes(f.bytes, f.name, null, false, f.uri); }; if (S.pkg) App.closeDoc().then(go); else go(); } };
 
   // ---------- tombol kembali ----------
   window.onAndroidBack = function () {
@@ -132,5 +132,5 @@
   U.paintIcons(document); renderTpls();
   var lm = $('logoMark'); if (lm) lm.style.backgroundImage = 'url(img/logo.png)';
   showHome();
-  var inc = Native.takeIncoming(); if (inc) openBytes(inc.bytes, inc.name); else migrate().then(renderFiles);
+  var inc = Native.takeIncoming(); if (inc) openBytes(inc.bytes, inc.name, null, false, inc.uri); else migrate().then(renderFiles);
 })(window);

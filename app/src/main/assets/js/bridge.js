@@ -2,7 +2,7 @@
 // jadi halaman yang sama bisa diuji di Chrome tanpa emulator.
 (function (global) {
   var A = global.Android;
-  var waitOpen = null, waitSave = null;
+  var waitOpen = null, waitSave = null, waitWrite = null;
 
   function b64ToBytes(b64) {
     var bin = atob(b64), out = new Uint8Array(bin.length);
@@ -25,11 +25,16 @@
     if (!w) return;
     if (!ok) return w(null);
     var j = JSON.parse(A.takeOpened() || 'null');
-    w(j ? { name: j.name, mime: j.mime, bytes: b64ToBytes(j.b64) } : null);
+    w(j ? { name: j.name, mime: j.mime, uri: j.uri || null, bytes: b64ToBytes(j.b64) } : null);
   };
-  global.onAndroidSave = function (ok, name) {
+  global.onAndroidSave = function (ok, name, uri) {
     var w = waitSave; waitSave = null;
+    Native.lastSaveUri = ok ? (uri || null) : null;
     if (w) w(ok ? (name || true) : null);
+  };
+  global.onAndroidWrite = function (ok) {
+    var w = waitWrite; waitWrite = null;
+    if (w) w(!!ok);
   };
 
   var Native = {
@@ -71,8 +76,29 @@
     takeIncoming: function () {
       if (!A) return null;
       var j = JSON.parse(A.takeIncoming() || 'null');
-      return j ? { name: j.name, mime: j.mime, bytes: b64ToBytes(j.b64) } : null;
+      return j ? { name: j.name, mime: j.mime, uri: j.uri || null, bytes: b64ToBytes(j.b64) } : null;
     },
+
+    /** Tulis ulang berkas yang dibuka (Save). Hasil true bila berhasil. Di peramban selalu false. */
+    writeUri: function (uri, data) {
+      var bytes = toBytes(data);
+      return new Promise(function (res) {
+        if (!A || !A.writeUri || !uri) return res(false);
+        waitWrite = res; A.writeUri(uri, bytesToB64(bytes));
+      });
+    },
+
+    /** Bagikan berkas ke aplikasi lain (WhatsApp, Gmail, Drive). Di peramban berkas diunduh. */
+    shareFile: function (name, mime, data) {
+      var bytes = toBytes(data);
+      if (A && A.shareFile) { A.shareFile(name, mime || 'application/octet-stream', bytesToB64(bytes)); return Promise.resolve(true); }
+      try {
+        var file = typeof File === 'function' ? new File([bytes], name, { type: mime }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: name }).then(function () { return true; }, function () { return false; });
+      } catch (e) { }
+      return Native.saveFile(name, mime, bytes).then(function (r) { return !!r; });
+    },
+    lastSaveUri: null,
 
     toast: function (msg) { if (A) A.toast(String(msg)); else Native._webToast(msg); },
     share: function (subject, text) {

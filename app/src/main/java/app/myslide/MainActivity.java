@@ -37,6 +37,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -283,6 +284,7 @@ public class MainActivity extends Activity {
             }
             JSONObject o = new JSONObject();
             o.put("name", nameOf(u));
+            o.put("uri", u.toString());
             String mime = getContentResolver().getType(u);
             o.put("mime", mime == null ? "" : mime);
             o.put("b64", Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
@@ -316,6 +318,7 @@ public class MainActivity extends Activity {
         if (req == REQ_OPEN) {
             if (res != RESULT_OK || data == null || data.getData() == null) { callJs("window.onAndroidOpen && window.onAndroidOpen(false)"); return; }
             final Uri u = data.getData();
+            try { getContentResolver().takePersistableUriPermission(u, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)); } catch (Exception ignored) { }
             io.execute(() -> {
                 opened = readAsJson(u);
                 final boolean ok = opened != null;
@@ -328,6 +331,7 @@ public class MainActivity extends Activity {
             toSave = null;
             if (res != RESULT_OK || data == null || data.getData() == null || bytes == null) { callJs("window.onAndroidSave && window.onAndroidSave(false)"); return; }
             final Uri u = data.getData();
+            try { getContentResolver().takePersistableUriPermission(u, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)); } catch (Exception ignored) { }
             io.execute(() -> {
                 boolean ok = false;
                 try (OutputStream os = getContentResolver().openOutputStream(u, "wt")) {
@@ -335,9 +339,10 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) { }
                 final boolean fin = ok;
                 final String nm = JSONObject.quote(nameOf(u));
+                final String us = JSONObject.quote(u.toString());
                 ui.post(() -> {
                     toast(fin ? "Saved" : "Could not save");
-                    callJs("window.onAndroidSave && window.onAndroidSave(" + fin + "," + nm + ")");
+                    callJs("window.onAndroidSave && window.onAndroidSave(" + fin + "," + nm + "," + us + ")");
                 });
             });
         }
@@ -345,6 +350,7 @@ public class MainActivity extends Activity {
 
     /* ---------------- Lain-lain ---------------- */
 
+    private void callJsUi(String code) { ui.post(() -> callJs(code)); }
     private void callJs(String code) {
         if (web != null) web.evaluateJavascript(code, null);
     }
@@ -396,6 +402,7 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 String[] types = (mimeCsv == null || mimeCsv.isEmpty() ? "*/*" : mimeCsv).split(",");
                 i.setType(types.length == 1 ? types[0].trim() : "*/*");
                 if (types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
@@ -469,5 +476,48 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void exitApp() { ui.post(MainActivity.this::finish); }
+
+        /** Tulis ulang berkas asal (Save). Hasil lewat onAndroidWrite(ok). */
+        @JavascriptInterface public void writeUri(String uri, String b64) {
+            final byte[] bytes;
+            try { bytes = Base64.decode(b64, Base64.DEFAULT); } catch (Exception e) { callJsUi("window.onAndroidWrite && window.onAndroidWrite(false)"); return; }
+            io.execute(() -> {
+                boolean ok = false;
+                Uri u = Uri.parse(uri);
+                for (String mode : new String[]{"wt", "rwt"}) {
+                    try (OutputStream os = getContentResolver().openOutputStream(u, mode)) {
+                        if (os != null) { os.write(bytes); os.flush(); ok = true; break; }
+                    } catch (Exception ignored) { }
+                }
+                final boolean fin = ok;
+                ui.post(() -> callJs("window.onAndroidWrite && window.onAndroidWrite(" + fin + ")"));
+            });
+        }
+
+        /** Bagikan berkas (pptx, pdf, png) ke aplikasi lain lewat ShareProvider. */
+        @JavascriptInterface public void shareFile(String name, String mime, String b64) {
+            final byte[] bytes;
+            try { bytes = Base64.decode(b64, Base64.DEFAULT); } catch (Exception e) { return; }
+            io.execute(() -> {
+                try {
+                    java.io.File dir = new java.io.File(getCacheDir(), "share");
+                    if (!dir.exists()) dir.mkdirs();
+                    File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete();
+                    String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                    File f = new File(dir, safe);
+                    try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(bytes); }
+                    final Uri cu = Uri.parse("content://" + getPackageName() + ".share/" + Uri.encode(safe));
+                    ui.post(() -> {
+                        Intent i = new Intent(Intent.ACTION_SEND);
+                        i.setType(mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                        i.putExtra(Intent.EXTRA_STREAM, cu);
+                        i.putExtra(Intent.EXTRA_SUBJECT, safe);
+                        i.setClipData(ClipData.newRawUri(safe, cu));
+                        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        try { startActivity(Intent.createChooser(i, "Share")); } catch (Exception e) { toast("No app can receive this file"); }
+                    });
+                } catch (Exception e) { ui.post(() -> toast("Could not share the file")); }
+            });
+        }
     }
 }

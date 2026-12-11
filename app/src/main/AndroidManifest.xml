@@ -4,7 +4,9 @@
     <!-- Hanya untuk membuka tautan di peramban. Aplikasi sendiri berjalan offline dari assets. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- IZIN_TAMBAHAN (CAMERA, RECORD_AUDIO, dan lain-lain bila aplikasinya perlu) -->
+    <!-- Mikrofon untuk merekam narasi audio (Insert, Audio, Record Audio) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
@@ -54,5 +56,10 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation" />
             </intent-filter>
         </activity>
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="app.myslide.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

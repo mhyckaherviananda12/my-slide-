@@ -21,7 +21,7 @@
   App.openPackage = function (pkg, name, id, fav) {
     closeEditing(true);
     S.pkg = pkg; S.name = (name || 'Presentation1').replace(/\.(pptx|ppt|potx)$/i, ''); S.id = id || U.uid(); S.fav = !!fav; S.cur = 0; S.sel = []; S.undo = []; S.redo = []; S.dirty = false;
-    S.curSnap = E.snapshot(pkg); S.view = 'normal';
+    S.curSnap = E.snapshot(pkg); S.fileSnap = S.curSnap; S.uri = null; S.view = 'normal';
     $('docName').value = S.name; $('home').hidden = true; $('editor').hidden = false;
     setView('normal'); App.rebuildThumbs(); App.showSlide(0, true); App.fitStage(); emit('doc'); requestAnimationFrame(function () { App.fitStage(); setTimeout(function () { if (S.fit) App.fitStage(); }, 120); });
     history.pushState && 0;
@@ -53,7 +53,7 @@
     clearTimeout(saveTimer);
     if (!S.pkg || !S.dirty || !$('autoSave').checked) return Promise.resolve();
     if (S.editing) commitEdit();
-    return E.exportBytes(S.pkg).then(function (bytes) { S.dirty = false; return U.Store.put({ id: S.id, name: S.name, bytes: bytes, mod: Date.now(), fav: S.fav, size: bytes.length }); }).catch(function (e) { console.error('simpan', e); });
+    return E.exportBytes(S.pkg).then(function (bytes) { S.dirty = false; return U.Store.put({ id: S.id, name: S.name, bytes: bytes, mod: Date.now(), fav: S.fav, size: bytes.length, uri: S.uri || null }); }).catch(function (e) { console.error('simpan', e); });
   };
   App.exportFile = function () {
     if (S.editing) commitEdit();
@@ -346,7 +346,7 @@
     if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? App.redo() : App.undo(); }
     else if (ctrl && k === 'y') { e.preventDefault(); App.redo(); }
     else if (ctrl && k === 'c') { App.copy(); } else if (ctrl && k === 'x') { App.cut(); } else if (ctrl && k === 'v') { App.paste(); } else if (ctrl && k === 'd') { e.preventDefault(); App.duplicate(); }
-    else if (ctrl && k === 's') { e.preventDefault(); App.exportFile(); } else if (ctrl && k === 'a') { e.preventDefault(); App.select(shapesOf(slideDoc())); }
+    else if (ctrl && k === 's') { e.preventDefault(); (App.save || App.exportFile)(); } else if (ctrl && k === 'a') { e.preventDefault(); App.select(shapesOf(slideDoc())); }
     else if (ctrl && (k === 'b' || k === 'i' || k === 'u') && S.sel.length) { e.preventDefault(); App.toggle(k); }
     else if (k === 'delete' || k === 'backspace') { if (S.sel.length) { e.preventDefault(); App.del(); } }
     else if (k === 'escape') { App.select([]); }

@@ -247,9 +247,11 @@
     var n = App.paths().length, sz = App.slideSize();
     U.menu(anchor, [
       { t: 'New', ic: 'plus', fn: function () { App.closeDoc().then(function () { g.Home && g.Home.go('new'); }); } },
-      { t: 'Open…', ic: 'folder', fn: function () { g.Home && g.Home.openFile(); } },
-      '-', { t: 'Save as .pptx file', ic: 'save', fn: App.exportFile }, { t: 'Print or save as PDF', ic: 'present', fn: function () { App.printAll(); } },
-      '-', { t: 'Info: ' + n + ' slides, ' + (sz.cx / 914400).toFixed(1) + ' × ' + (sz.cy / 914400).toFixed(1) + ' in', ic: 'info', fn: function () { } },
+      { t: 'Open…', ic: 'folder', fn: function () { App.closeDoc().then(function () { g.Home && g.Home.openFile(); }); } },
+      '-', { t: 'Save' + (S.uri ? '' : '…') + '  (Ctrl+S)', ic: 'save', fn: function () { App.save(); } }, { t: 'Save As…', ic: 'save', fn: function () { App.saveAs(); } },
+      '-', { h: 'Share a copy' }, { t: 'Share presentation (.pptx)', ic: 'share', fn: App.sharePptx }, { t: 'Share as PDF', ic: 'share', fn: App.sharePdf }, { t: 'Share current slide as picture', ic: 'image', fn: App.shareSlidePng },
+      '-', { h: 'Export' }, { t: 'Export to PDF…', ic: 'save', fn: App.savePdf }, { t: 'Export current slide as PNG…', ic: 'image', fn: App.saveSlidePng }, { t: 'Export all slides as PNG (zip)…', ic: 'image', fn: App.saveAllPng }, { t: 'Print…', ic: 'present', fn: function () { App.printAll(); } },
+      '-', { t: 'Info: ' + n + ' slides, ' + (sz.cx / 914400).toFixed(1) + ' × ' + (sz.cy / 914400).toFixed(1) + ' in' + (S.uri ? ', linked to a file on this device' : ''), ic: 'info', fn: function () { App.propsDialog && App.propsDialog(); } },
       { t: 'Close', ic: 'close', fn: function () { App.closeDoc(); } }]);
   }
 

@@ -386,7 +386,7 @@
         if (R.hl) { var hc = C.colorChild(R.hl, ctx); if (hc) s.backgroundColor = C.css(hc); }
         var t = rn.localName === 'fld' ? textOf1(rn) : textOf1(rn);
         if (rn.localName === 'fld' && /slidenum/i.test(at(rn, 'type', ''))) t = String(ctx.slideNo || t || '‹#›');
-        sp2.textContent = t;
+        sp2.textContent = t; if (R.hlink) { sp2.dataset.hlink = R.hlink.getAttributeNS(C.NSMAP.r, 'id') || ''; sp2.dataset.hact = at(R.hlink, 'action', ''); }
         pdiv.appendChild(sp2); any = true; if (!firstColor) firstColor = col;
       });
       if (!any) {
@@ -420,6 +420,7 @@
       if (gs.length > 1) { s.backgroundImage = 'linear-gradient(' + f2(ang + 90) + 'deg,' + gs.join(',') + ')'; s.webkitBackgroundClip = 'text'; s.backgroundClip = 'text'; s.color = 'transparent'; if (s.textShadow) s.textShadow = ''; }
     }
   }
+  function linkAttrs(el, sp) { var nv = nvOf(sp), cn = nv && kid(nv, 'cNvPr'), hl = cn && kid(cn, 'hlinkClick'); if (!hl) return; var a = at(hl, 'action', ''); if (/ppaction:\/\/media/.test(a)) return; el.dataset.hlink = hl.getAttributeNS(C.NSMAP.r, 'id') || ''; el.dataset.hact = a; }
   function textOf1(r) { var t = kid(r, 't'); return t ? t.textContent : ''; }
   function textOf(p) { return kids(p).map(function (r) { return r.localName === 'br' ? '\n' : (r.localName === 'r' || r.localName === 'fld') ? textOf1(r) : ''; }).join(''); }
 
@@ -440,7 +441,7 @@
     var xf = effXfrm(sp, ctx); if (!xf) return null;
     var pc = phChain(ctx, sp), chainSp = pc.filter(Boolean);
     var w = e2p(xf.cx), h = e2p(xf.cy), el = document.createElement('div');
-    el.className = 'shp'; el.__node = sp; el.__xf = xf;
+    el.className = 'shp'; el.__node = sp; el.__xf = xf; linkAttrs(el, sp);
     var s = el.style;
     s.position = 'absolute'; s.left = f2(e2p(xf.x) - (o.ox || 0)) + 'px'; s.top = f2(e2p(xf.y) - (o.oy || 0)) + 'px'; s.width = f2(w) + 'px'; s.height = f2(h) + 'px';
     var tf = []; if (xf.rot) tf.push('rotate(' + xf.rot + 'deg)'); if (xf.fh || xf.fv) tf.push('scale(' + (xf.fh ? -1 : 1) + ',' + (xf.fv ? -1 : 1) + ')');
@@ -531,7 +532,7 @@
   }
   function renderGroup(gp, ctx, parent, o) {
     var xf = readX(pth(gp, 'grpSpPr/xfrm')); if (!xf) return;
-    var el = document.createElement('div'); el.className = 'shp grp'; el.__node = gp; el.__xf = xf;
+    var el = document.createElement('div'); el.className = 'shp grp'; el.__node = gp; el.__xf = xf; linkAttrs(el, gp);
     var s = el.style, w = e2p(xf.cx), h = e2p(xf.cy);
     s.position = 'absolute'; s.left = f2(e2p(xf.x) - (o.ox || 0)) + 'px'; s.top = f2(e2p(xf.y) - (o.oy || 0)) + 'px'; s.width = f2(w) + 'px'; s.height = f2(h) + 'px';
     var tf = []; if (xf.rot) tf.push('rotate(' + xf.rot + 'deg)'); if (xf.fh || xf.fv) tf.push('scale(' + (xf.fh ? -1 : 1) + ',' + (xf.fv ? -1 : 1) + ')');

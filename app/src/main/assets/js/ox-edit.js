@@ -227,7 +227,7 @@
     if (o.effXml !== undefined) { kids(rp, 'effectLst').forEach(function (c) { rp.removeChild(c); }); if (o.effXml) putOrdered(rp, C.fromXml(d, o.effXml), ORD_R); }
     if (o.hl !== undefined) { kids(rp, 'highlight').forEach(function (c) { rp.removeChild(c); }); if (o.hl) putOrdered(rp, C.fromXml(d, '<a:highlight><a:srgbClr val="' + o.hl + '"/></a:highlight>'), ORD_R); }
     if (o.font) putOrdered(rp, C.fromXml(d, '<a:latin typeface="' + esc(o.font) + '"/>'), ORD_R);
-    if (o.link) putOrdered(rp, C.fromXml(d, '<a:hlinkClick r:id="' + o.link + '"/>'), ORD_R);
+    if (o.link) putOrdered(rp, C.fromXml(d, '<a:hlinkClick r:id="' + (o.link === '-' ? '' : o.link) + '"' + (o.linkAction ? ' action="' + esc(o.linkAction) + '"' : '') + '/>'), ORD_R);
     if (o.link === false) kids(rp, 'hlinkClick').forEach(function (c) { rp.removeChild(c); });
   }
   function fmtPara(p, o) {

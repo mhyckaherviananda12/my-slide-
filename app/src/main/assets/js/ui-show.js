@@ -245,6 +245,7 @@
     if (e.target.closest('#showHud') || e.target.closest('.mediaEl') || e.target.closest('#presPanel') || e.target.closest('#showNav')) return;
     if (sh.blank) { unblank(); return; }
     var dx = e.clientX - sx, dy = e.clientY - sy;
+    var lk = Math.abs(dx) < 12 && Math.abs(dy) < 12 && e.target.closest && e.target.closest('[data-hlink],[data-hact]'); if (lk && followLink(lk)) return;
     if (sh.ended) { endShow(); return; }
     var t = tOf(sh.vis[sh.pos]);
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { go(dx < 0 ? 1 : -1); return; }
@@ -269,6 +270,17 @@
     if (k === 'e' || k === 'E') { clearInk(); stop(); return; }
     if (/^(ArrowRight|ArrowDown|PageDown| |Enter|n|N)$/.test(k)) { go(1); stop(); } else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace|p|P)$/.test(k)) { go(-1); stop(); } else if (k === 'Home') { goTo(0); stop(); } else if (k === 'End') { goTo(sh.vis.length - 1); stop(); }
   }, true);
+  // tautan saat pertunjukan: ke slide lain, slide berikut atau sebelumnya, akhir, atau alamat web
+  function followLink(el) {
+    var act = el.dataset.hact || '', rid = el.dataset.hlink || '', path = E.slidePaths(S.pkg)[sh.vis[sh.pos]], rel = rid ? S.pkg.relBy(path, rid) : null;
+    if (/jump=nextslide/.test(act)) { go(1); return true; } if (/jump=previousslide/.test(act)) { go(-1); return true; }
+    if (/jump=firstslide/.test(act)) { goTo(0); return true; } if (/jump=lastslide/.test(act)) { goTo(sh.vis.length - 1); return true; }
+    if (/jump=endshow/.test(act)) { endShow(); return true; }
+    if (/hlinksldjump/.test(act) && rel) { var idx = E.slidePaths(S.pkg).indexOf(rel.target), k = sh.vis.indexOf(idx); if (k >= 0) { goTo(k); return true; } return false; }
+    if (rel && rel.ext) { Native.openUrl(rel.target); return true; }
+    if (rel && /^https?:|^mailto:/i.test(rel.target)) { Native.openUrl(rel.target); return true; }
+    return false;
+  }
   App.showOpen = function () { return !!sh; }; App.endShow = endShow;
   App.showApi = function () { return sh && { go: go, goTo: goTo, setTool: setTool, blank: blank, unblank: unblank, navOpen: navOpen, togglePresenter: togglePresenter, state: sh, clearInk: clearInk }; };
   App.rehearse = function () { App.present(visible()[0], false, false, { rehearse: true, presenter: false }); };

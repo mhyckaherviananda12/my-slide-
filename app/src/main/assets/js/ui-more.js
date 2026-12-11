@@ -323,7 +323,9 @@
   }
   App.insertMedia = function (kind) {
     if (!S.pkg) return;
-    Native.openFile(kind + '/*').then(function (f) {
+    Native.openFile(kind + '/*').then(function (f) { App.insertMediaFile(kind, f); });
+  };
+  App.insertMediaFile = function (kind, f) {
       if (!f) return; if (f.bytes.length > 80 * 1024 * 1024) { U.toast('The file is too large (limit 80 MB)'); return; }
       var ext = (f.name.split('.').pop() || '').toLowerCase(); if (!g.OXEX.MIME[ext] || g.OXEX.MIME[ext].indexOf(kind) !== 0) ext = kind === 'video' ? 'mp4' : 'mp3';
       var W = S.r.ctx.size.cx, H = S.r.ctx.size.cy;
@@ -333,7 +335,6 @@
       if (kind === 'audio') { audioPoster().then(function (b) { go(b, 822960, 822960); }); return; }
       var url = URL.createObjectURL(new Blob([f.bytes], { type: g.OXEX.MIME[ext] }));
       videoPoster(url).then(function (r) { URL.revokeObjectURL(url); var k = Math.min(W * 0.7 / r.w, H * 0.7 / r.h); go(r.blob, r.w * k, r.h * k); });
-    });
   };
 
   // ---------- Comments ----------

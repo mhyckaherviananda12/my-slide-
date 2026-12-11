@@ -213,18 +213,22 @@
   }
   App.applyBullet = applyBullet;
 
-  // ================= simpan skala autofit setelah sunting =================
-  var oCommit = App.commitEdit;
-  App.commitEdit = function () {
-    var ed = S.editing, node = ed && !ed.cell ? ed.node : null; var r = oCommit.apply(this, arguments);
-    if (node) setTimeout(function () {
-      var el = App.stageEl(node), box = el && el.querySelector(':scope > .tx'); if (!box || box.__fit == null || !box.dataset.autofit) return;
-      var bp = C.pth(node, 'txBody/bodyPr'), af = bp && kid(bp, 'normAutofit'); if (!af) return;
-      var want = box.__fit >= 0.999 ? 100000 : Math.max(25000, Math.floor(box.__fit * 40) * 2500), cur = atn(af, 'fontScale', 100000);
-      if (want !== cur) { if (want === 100000) af.removeAttribute('fontScale'); else af.setAttribute('fontScale', want); af.removeAttribute('lnSpcReduction'); S.pkg.touch(node); S.dirty = true; }
-    }, 50);
-    return r;
-  };
+  // ================= simpan skala autofit (fontScale) agar PowerPoint menampilkan ukuran yang sama =================
+  var afT = 0;
+  function persistFit() {
+    clearTimeout(afT);
+    afT = setTimeout(function () {
+      if (!S.pkg || !S.r || S.editing) return;
+      Array.prototype.forEach.call(document.querySelectorAll('#stage .tx[data-autofit]'), function (box) {
+        if (box.__fit == null || box.__prompt) return; var sp = box.__sp; if (!sp || sp.localName !== 'sp') return;
+        var bp = C.pth(sp, 'txBody/bodyPr'), af = bp && kid(bp, 'normAutofit'); if (!af) return;
+        var want = box.__fit >= 0.999 ? 100000 : Math.max(25000, Math.floor(box.__fit * 40) * 2500), cur = atn(af, 'fontScale', 100000);
+        var ok2 = cur / 1e5 <= box.__fit + 0.001 && cur / 1e5 >= box.__fit - 0.1; // nilai tersimpan masih muat dan tidak terlalu kecil
+        if (want !== cur && !ok2) { if (want === 100000) af.removeAttribute('fontScale'); else af.setAttribute('fontScale', want); S.pkg.touch(sp); S.dirty = true; }
+      });
+    }, 120);
+  }
+  App.on('mut', persistFit);
 
   // ================= pemasangan ke ribbon =================
   var oHome = RB.tabs.home;

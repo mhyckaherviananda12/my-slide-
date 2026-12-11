@@ -63,7 +63,7 @@ module.exports = async (page, catat, out) => {
   // ---------- Chart Design ----------
   const cd = await ev(async () => {
     App.showSlide(3, true); const out = {}; const kinds = App.chartFx.TYPES.map((t) => t[0]);
-    const fr = await App.insertChart('col'); document.getElementById('modal').hidden = true; await new Promise((r) => setTimeout(r, 100));
+    const fr = await App.insertChart('col', { noEdit: true }); document.getElementById('modal').hidden = true; await new Promise((r) => setTimeout(r, 100));
     App.select([fr]); App.RB.refresh(); out.tab = !document.querySelector('#tabRow [data-t=chart]').hidden;
     const m = App.chartModel(); m.cats.push('Kategori 5'); m.series.forEach((s, i) => s.vals.push(i + 1)); m.series[0].name = 'Penjualan';
     await App.chartSetData(m); App.select([fr]); App.chartFx.setLabels('outEnd'); App.chartFx.setLegend('r'); App.chartFx.setTitle('Judul Uji'); App.chartFx.setColors(5);
@@ -73,7 +73,7 @@ module.exports = async (page, catat, out) => {
     const rel = App.S.pkg.rels(cp).find((r) => /package/.test(r.type)); out.xlsx = !!rel && !!App.S.pkg.zip.file(rel.target);
     if (out.xlsx) { const z = await JSZip.loadAsync(await App.S.pkg.zip.file(rel.target).async('uint8array')); const sh = await z.file('xl/worksheets/sheet1.xml').async('string'); out.sheetHas = /Penjualan/.test(sh) && /Kategori 5/.test(sh); }
     // semua jenis
-    let made = 0; for (const k of kinds) { App.showSlide(6, true); const f = await App.insertChart(k); document.getElementById('modal').hidden = true; if (f && App.stageEl(f) && App.stageEl(f).querySelector('svg')) made++; }
+    let made = 0; for (const k of kinds) { App.showSlide(6, true); const f = await App.insertChart(k, { noEdit: true }); document.getElementById('modal').hidden = true; if (f && App.stageEl(f) && App.stageEl(f).querySelector('svg')) made++; }
     out.made = made; out.total = kinds.length;
     return out;
   });

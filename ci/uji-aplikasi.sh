@@ -35,7 +35,7 @@ js "window.onAndroidBack()" >/dev/null
 sleep 1
 periksa "tombol kembali menutup presentasi" "document.getElementById('show').hidden" "true"
 # ---------- fitur baru di WebView 109 ----------
-js "App.showSlide(1,true); App.insertChart('col').then(function(){document.getElementById('modal').hidden=true; window.__ch=!!document.querySelector('#stage .frame svg')}); 'ok'" >/dev/null
+js "App.showSlide(1,true); App.insertChart('col',{noEdit:true}).then(function(){document.getElementById('modal').hidden=true; window.__ch=!!document.querySelector('#stage .frame svg')}); 'ok'" >/dev/null
 sleep 3
 periksa "bagan dengan Excel tertanam tergambar" "window.__ch===true && App.S.pkg.rels(App.curPath()).some(function(r){return r.type==='package'||r.type==='chart'})" "true"
 js "App.insertIcons(['rocket','cpu'],'#4472C4').then(function(m){window.__ic=m.length}).catch(function(e){window.__ic='ERR '+e}); 'ok'" >/dev/null

@@ -77,7 +77,7 @@
     b.onclick = function () {
       var go = b.dataset.go;
       if (go === 'open') return openFile();
-      if (go === 'about') return U.modal(function (bx, close) { bx.appendChild(U.el('h3', null, 'My Slide')); bx.appendChild(U.el('p', null, 'Offline presentation editor. Opens, edits and saves .pptx files directly, including files from other apps. Version ' + Native.version() + '.')); bx.appendChild(U.el('p', null, 'Not supported yet: editable SmartArt, EMF and WMF images, and chart types other than column, line, pie and area.')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); bx.appendChild(bt); });
+      if (go === 'about') return U.modal(function (bx, close) { bx.appendChild(U.el('h3', null, 'My Slide')); bx.appendChild(U.el('p', null, 'Offline presentation editor. Opens, edits and saves .pptx files directly, including files from other apps. Version ' + Native.version() + '.')); bx.appendChild(U.el('p', null, 'Not supported yet: editing SmartArt made in PowerPoint (it is shown but cannot be edited), equations, 3-D models and macros.')); bx.appendChild(U.el('p', null, 'Open source parts: JSZip (MIT), Lucide icons (ISC), Carlito font (SIL OFL), Arimo, Tinos and Cousine fonts (Apache 2.0).')); var bt = U.el('div', 'btns'), o = U.el('button', 'btn pri', 'OK'); o.onclick = close; bt.appendChild(o); bx.appendChild(bt); });
       document.querySelectorAll('#rail button').forEach(function (x) { x.classList.toggle('on', x === b); });
       var t = go === 'new' ? document.querySelector('.homemain h2') : document.querySelector('.homemain h1'); t && t.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

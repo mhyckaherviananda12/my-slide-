@@ -187,7 +187,7 @@
   }
 
   // ---------- sisip bagan ----------
-  function insertChart(kind) {
+  function insertChart(kind, opt) {
     var m = defaultModel(kind), W = App.slideSize(), w = W.cx * 0.6, h = W.cy * 0.6, cp, frame;
     frame = App.addNode(function () {
       var i = 1; while (S.pkg.has('ppt/charts/chart' + i + '.xml')) i++; cp = 'ppt/charts/chart' + i + '.xml';
@@ -196,7 +196,7 @@
       var el = C.fromXml(d, '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="' + id + '" name="Chart ' + id + '"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="' + Math.round((W.cx - w) / 2) + '" y="' + Math.round((W.cy - h) / 2) + '"/><a:ext cx="' + Math.round(w) + '" cy="' + Math.round(h) + '"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="' + NSC + '" r:id="' + rid + '"/></a:graphicData></a:graphic></p:graphicFrame>');
       E.tree(d).appendChild(el); S.pkg.touch(d); return el;
     });
-    return writeEmbedding(cp, m).then(function () { App.saveNow && 0; S.dirty = true; RB.show('chart'); setTimeout(function () { editData(); }, 60); return frame; });
+    return writeEmbedding(cp, m).then(function () { App.saveNow && 0; S.dirty = true; RB.show('chart'); if (!(opt && opt.noEdit)) setTimeout(function () { editData(); }, 60); return frame; });
   }
   App.insertChart = insertChart;
 

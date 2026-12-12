@@ -400,6 +400,7 @@
     });
     if (anchorCtr) { st.alignItems = 'center'; }
     host.appendChild(box);
+    var ncol = +bpa('numCol', 1); if (ncol > 1 && vert === 'horz') { var cw = document.createElement('div'); cw.className = 'tx-cols'; cw.style.cssText = 'column-count:' + ncol + ';column-gap:' + f2(e2p(+bpa('spcCol', 0))) + 'px;column-fill:auto;height:100%;width:100%'; while (box.firstChild) cw.appendChild(box.firstChild); box.appendChild(cw); }
     return box;
   }
   // garis tepi teks, bayangan dan cahaya teks, isian gradasi teks (WordArt)

@@ -149,4 +149,5 @@ module.exports = async (page, catat, out) => {
 
   // fitur lanjutan diuji sekali pada ukuran tablet
   if (!phone) await require('./uji-fitur.js')(page, catat, out);
+  if (!phone) await require('./uji-ekstra.js')(page, catat, out);
 };

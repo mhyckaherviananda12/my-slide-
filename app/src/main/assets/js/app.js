@@ -25,7 +25,7 @@
     return C.Pkg.load(bytes).then(function (pkg) {
       if (!pkg.has('ppt/presentation.xml')) throw new Error('presentation.xml not found');
       fixTemplateType(pkg);
-      if (!E.slidePaths(pkg).length) throw new Error('The presentation contains no slides');
+      if (!E.slidePaths(pkg).length && !E.layouts(pkg).length) throw new Error('The presentation contains no slides');
       name = String(name || 'Presentation').replace(/\.(pptx|ppsx|potx|pptm)$/i, '');
       var rec = id ? Promise.resolve() : (id = U.uid(), U.Store.put({ id: id, name: name, bytes: bytes, mod: Date.now(), fav: !!fav, size: bytes.length, uri: uri || null }).catch(function () { }));
       return rec.then(function () { return new Promise(function (res) { setTimeout(function () { App.openPackage(pkg, name, id, fav); S.uri = uri || null; busy(false); res(); }, 30); }); });

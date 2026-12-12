@@ -506,7 +506,83 @@
     return pkg.toBytes();
   }
 
-  g.OXE = { newDeck: newDeck, slideEntries: slideEntries, slidePaths: slidePaths, layouts: layouts, layoutName: layoutName, addSlide: addSlide, duplicateSlide: duplicateSlide, deleteSlide: deleteSlide, moveSlide: moveSlide, setLayout: setLayout,
+
+  // ---------- pakai ulang slide dari presentasi lain (Reuse Slides) ----------
+  function ctInfo(pkg, path) {
+    var d = pkg.xml('[Content_Types].xml'), ext = (path.split('.').pop() || '').toLowerCase(), r = { ct: null, ov: false };
+    kids(d.documentElement, 'Override').forEach(function (o) { if (at(o, 'PartName') === '/' + path) { r.ct = at(o, 'ContentType'); r.ov = true; } });
+    if (!r.ct) kids(d.documentElement, 'Default').forEach(function (o) { if ((at(o, 'Extension') || '').toLowerCase() === ext) r.ct = at(o, 'ContentType'); });
+    return r;
+  }
+  function partData(pkg, path) {
+    if (pkg.docs[path]) return C.ser(pkg.docs[path]);
+    if (pkg.text[path] != null) return pkg.text[path];
+    var f = pkg.zip.file(path); return f ? f.async('uint8array') : null;
+  }
+  function relsDoc() { return C.parse('<Relationships xmlns="' + NS.rel + '"/>'); }
+  function addRelEl(d, id, type, target, ext) { var r = d.createElementNS(NS.rel, 'Relationship'); r.setAttribute('Id', id); r.setAttribute('Type', type); r.setAttribute('Target', target); if (ext) r.setAttribute('TargetMode', 'External'); d.documentElement.appendChild(r); }
+  function copyPartTree(dst, src, sp, cache) {
+    if (cache[sp]) return cache[sp];
+    var data = partData(src, sp); if (data == null) return null;
+    var i = sp.lastIndexOf('/'), dir = sp.slice(0, i), fn = sp.slice(i + 1), dot = fn.lastIndexOf('.'), ext = dot > 0 ? fn.slice(dot + 1) : 'bin', stem = (dot > 0 ? fn.slice(0, dot) : fn).replace(/\d+$/, '') || 'part';
+    var np = freePath(dst, dir, stem, ext); cache[sp] = np;
+    dst.zip.file(np, data); delete dst.text[np]; if (typeof data === 'string') dst.text[np] = data;
+    var ci = ctInfo(src, sp); if (ci.ct) { if (ci.ov) dst.setOverride(np, ci.ct); else dst.ensureDefault(ext.toLowerCase(), ci.ct); }
+    copyRels(dst, src, sp, np, cache, null);
+    return np;
+  }
+  // salin berkas relasi; id tetap sama sehingga r:id di XML tetap sah
+  function copyRels(dst, src, sp, np, cache, map) {
+    var rd = src.xml(C.relPathOf(sp)); if (!rd) return [];
+    var d = relsDoc(), dropped = [];
+    kids(rd.documentElement, 'Relationship').forEach(function (r) {
+      var type = at(r, 'Type', ''), tgt = at(r, 'Target', ''), ext = at(r, 'TargetMode') === 'External', id = at(r, 'Id');
+      if (map) { var m = map(type, tgt, ext, id); if (m === false) { dropped.push(id); return; } if (typeof m === 'string') { addRelEl(d, id, type, C.relativeTo(np, m), false); return; } }
+      if (ext) { addRelEl(d, id, type, tgt, true); return; }
+      var c = copyPartTree(dst, src, C.resolve(sp, tgt), cache); if (!c) { dropped.push(id); return; }
+      addRelEl(d, id, type, C.relativeTo(np, c), false);
+    });
+    dst.setXml(C.relPathOf(np), d); return dropped;
+  }
+  function registerMasters(dst, cache) {
+    var pr = dst.xml('ppt/presentation.xml'), lst = pth(pr.documentElement, 'sldMasterIdLst'), used = [];
+    kids(lst, 'sldMasterId').forEach(function (m) { used.push(atn(m, 'id', 0)); var r = dst.relBy('ppt/presentation.xml', m.getAttributeNS(NS.r, 'id')); var md = r && dst.xml(r.target); if (md) kids(pth(md.documentElement, 'sldLayoutIdLst'), 'sldLayoutId').forEach(function (l) { used.push(atn(l, 'id', 0)); }); });
+    var next = Math.max.apply(null, used.concat([2147483647])) + 1;
+    Object.keys(cache).forEach(function (k) {
+      var np = cache[k]; if (!/\/slideMasters\/[^/]+\.xml$/.test(np)) return;
+      var md = dst.xml(np); kids(pth(md.documentElement, 'sldLayoutIdLst'), 'sldLayoutId').forEach(function (l) { l.setAttribute('id', String(next + 1)); next++; }); dst.touch(md);
+      var rid = dst.addRel('ppt/presentation.xml', 'slideMaster', np), m = C.mk(pr, 'p:sldMasterId', { id: next++ }); m.setAttributeNS(NS.r, 'r:id', rid); lst.appendChild(m);
+      next++;
+    });
+    dst.touch(pr);
+  }
+  function importSlides(dst, src, indices, opts) {
+    opts = opts || {}; var es = slideEntries(src), dls = layouts(dst), cache = {}, at0 = opts.after == null ? slideEntries(dst).length - 1 : opts.after, n = 0;
+    indices.forEach(function (ix) {
+      var e = es[ix]; if (!e) return; var sp = e.path, lr = src.relOfType(sp, 'slideLayout')[0], lay = null;
+      if (opts.keepSource && lr) lay = copyPartTree(dst, src, lr.target, cache);
+      else if (lr) {
+        var sld = src.xml(lr.target), nm = at(pth(sld.documentElement, 'cSld'), 'name', ''), ty = at(sld.documentElement, 'type', '');
+        var hit = dls.filter(function (l) { return l.name === nm; })[0] || (ty && dls.filter(function (l) { return l.type === ty; })[0]) || dls.filter(function (l) { return l.name === 'Title and Content'; })[0] || dls[0];
+        lay = hit.path;
+      }
+      var np = freePath(dst, 'ppt/slides', 'slide', 'xml');
+      mkSlideXmlHolder.xml = partData(src, sp);
+      registerSlide(dst, np, lay, at0 + n);
+      var dropped = copyRels(dst, src, sp, np, cache, function (type, tgt, ext) {
+        if (/\/slideLayout$/.test(type)) return lay;
+        if (/notesSlide$|\/comments$|commentAuthors|\/slide$/.test(type)) return false;
+        return null;
+      });
+      var sd = dst.xml(np);
+      if (dropped.length) { var all = Array.prototype.slice.call(sd.getElementsByTagName('*')); all.forEach(function (el) { for (var k = el.attributes.length - 1; k >= 0; k--) { var a = el.attributes[k]; if (a.namespaceURI === NS.r && dropped.indexOf(a.value) >= 0) { if (/^hlink/.test(el.localName)) { if (el.parentNode) el.parentNode.removeChild(el); return; } el.removeAttributeNS(NS.r, a.localName); } } }); dst.touch(sd); }
+      try { var nt = getNotes(src, sp); if (nt) setNotes(dst, np, nt); } catch (e1) { }
+      n++;
+    });
+    if (opts.keepSource) registerMasters(dst, cache);
+    return n;
+  }
+  g.OXE = { importSlides: importSlides, newDeck: newDeck, slideEntries: slideEntries, slidePaths: slidePaths, layouts: layouts, layoutName: layoutName, addSlide: addSlide, duplicateSlide: duplicateSlide, deleteSlide: deleteSlide, moveSlide: moveSlide, setLayout: setLayout,
     xfOf: xfOf, setXfrm: setXfrm, addTextBox: addTextBox, addShape: addShape, addPicture: addPicture, addTable: addTable, tableOp: tableOp, tableSize: tableSize, removeNode: removeNode, duplicateNode: duplicateNode, reorder: reorder, setFill: setFill, setLine: setLine, setBackground: setBackground,
     fmtRun: fmtRun, fmtPara: fmtPara, formatShape: formatShape, runsInRange: runsInRange, paragraphsOf: paragraphsOf, runsOf: runsOf, commitBox: commitBox, getNotes: getNotes, setNotes: setNotes, getTransition: getTransition, setTransition: setTransition,
     SCHEMES: SCHEMES, setThemeColors: setThemeColors, setThemeFonts: setThemeFonts, setMasterBackground: setMasterBackground, setBackgroundStyle: setBackgroundStyle, setSlideSize: setSlideSize, addNode: addNode, snapshot: snapshot, restore: restore, putOrdered: putOrdered, ORD_R: ORD_R, ORD_SP: ORD_SP, FILLN: FILLN, ORD_P: ORD_P, exportBytes: exportBytes, nextShapeId: nextShapeId, tree: tree };

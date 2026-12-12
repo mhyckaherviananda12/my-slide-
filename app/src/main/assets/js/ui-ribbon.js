@@ -289,6 +289,6 @@
   App.on('sel', function () { if (curMedia() && curTab !== 'playback') { var pb2 = $('tabRow').querySelector('[data-t=playback]'); if (pb2) pb2.hidden = false; show('playback'); } });
   App.on('sel', function () { EXTRA.forEach(function (xo) { var on = false; try { on = xo.auto && xo.auto(); } catch (e) { } if (on && curTab !== xo.id) { var xb = $('tabRow').querySelector('[data-t=' + xo.id + ']'); if (xb) xb.hidden = false; show(xo.id); } }); });
   App.on('sel', function () { if (curTbl() && curTab !== 'table') { var tb = $('tabRow').querySelector('[data-t=table]'); if (tb) tb.hidden = false; show('table'); } });
-  App.curMedia = curMedia; App.RB = { addContext: addContext, curTab: function () { return curTab; }, SHAPES: SHAPES, shapeThumb: shapeThumb, shapeGallery: shapeGallery, insertTextBox: insertTextBox, chartXml: chartXml, tabs: tabs, btn: btn, grp: grp, row: row, col: col, sel: sel, onState: function (f) { stateFns.push(f); }, refresh: refresh, show: show };
+  App.curMedia = curMedia; App.FONTS = FONTS; App.RB = { addContext: addContext, curTab: function () { return curTab; }, SHAPES: SHAPES, shapeThumb: shapeThumb, shapeGallery: shapeGallery, insertTextBox: insertTextBox, chartXml: chartXml, tabs: tabs, btn: btn, grp: grp, row: row, col: col, sel: sel, onState: function (f) { stateFns.push(f); }, refresh: refresh, show: show };
   $('findBox').style.display = '';
 })(window);

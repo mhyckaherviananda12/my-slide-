@@ -136,6 +136,7 @@
       var inp = el('input'); inp.type = 'color'; inp.style.cssText = 'position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
       inp.onchange = function () { close(); cb(inp.value.slice(1).toUpperCase()); };
       more.onclick = function () { inp.click(); }; p.appendChild(more); p.appendChild(inp);
+      if (g.App && g.App.eyedropper) { var eyd = el('button', 'mi', '<span>Eyedropper</span>'); eyd.onclick = function () { close(); g.App.eyedropper(cb); }; p.appendChild(eyd); }
     });
   }
 

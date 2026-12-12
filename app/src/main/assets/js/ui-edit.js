@@ -254,19 +254,49 @@
     e.preventDefault();
     var sdx = dx, sdy = dy;
     if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) sdy = 0; else sdx = 0; }
+    var gs = guideSnap(d, sdx, sdy, e.altKey); sdx = gs.dx; sdy = gs.dy; showGuides(gs.lines);
     d.starts.forEach(function (s) { E.setXfrm(S.pkg, s.n, { x: s.x + sdx * PXE, y: s.y + sdy * PXE, cx: null }, null); });
     // setXfrm tanpa ukuran harus mempertahankan ukuran yang ada
     S.dirty = true; renderSoon(); drawSelSoon();
   });
+  // ---------- panduan pintar (garis bantu saat menggeser) dan jepret ke kisi ----------
+  App.smartGuides = true;
+  function guideSnap(d, dx, dy, off) {
+    var lines = [];
+    if (!d.bb) {
+      var bb = selBounds(d.starts.map(function (s) { return s.n; })); d.bb = { x: bb.x, y: bb.y, w: bb.w, h: bb.h };
+      var sel = d.starts.map(function (s) { return s.n; }), sz = X.slideSize(S.pkg), W = sz.cx / PXE, H = sz.cy / PXE;
+      d.tg = [{ x: 0, y: 0, w: W, h: H, slide: true }];
+      App.shapes().forEach(function (n) { if (sel.indexOf(n) >= 0) return; var b2 = selBounds([n]); if (b2.w > 0 || b2.h > 0) d.tg.push(b2); });
+    }
+    var b = d.bb, thr = 6 / S.zoom, nx = b.x + dx, ny = b.y + dy;
+    if (App.smartGuides && !off) {
+      var bx = null, by = null;
+      [[nx, 0], [nx + b.w / 2, 1], [nx + b.w, 2]].forEach(function (m) { d.tg.forEach(function (t) { [t.x, t.x + t.w / 2, t.x + t.w].forEach(function (v) { var df = v - m[0]; if (Math.abs(df) < thr && (!bx || Math.abs(df) < Math.abs(bx.df) - 0.01)) bx = { df: df, v: v, t: t }; }); }); });
+      [[ny, 0], [ny + b.h / 2, 1], [ny + b.h, 2]].forEach(function (m) { d.tg.forEach(function (t) { [t.y, t.y + t.h / 2, t.y + t.h].forEach(function (v) { var df = v - m[0]; if (Math.abs(df) < thr && (!by || Math.abs(df) < Math.abs(by.df) - 0.01)) by = { df: df, v: v, t: t }; }); }); });
+      if (bx) { dx += bx.df; nx += bx.df; lines.push({ v: true, x: bx.v, y1: Math.min(ny, bx.t.y), y2: Math.max(ny + b.h, bx.t.y + bx.t.h) }); }
+      if (by) { dy += by.df; ny += by.df; lines.push({ v: false, y: by.v, x1: Math.min(nx, by.t.x), x2: Math.max(nx + b.w, by.t.x + by.t.w) }); }
+      if (bx || by) return { dx: dx, dy: dy, lines: lines };
+    }
+    if (gridOn && !off) { var gsz = S.r.w / 20; dx += Math.round(nx / gsz) * gsz - nx; dy += Math.round(ny / gsz) * gsz - ny; }
+    return { dx: dx, dy: dy, lines: lines };
+  }
+  App.guideSnap = guideSnap;
+  function showGuides(lines) {
+    var gl = $('guideLayer');
+    if (!gl) { gl = document.createElement('div'); gl.id = 'guideLayer'; gl.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:6;overflow:visible'; $('stageBox').appendChild(gl); }
+    var z = S.zoom; gl.innerHTML = (lines || []).map(function (l) { return l.v ? '<div class="sg" style="position:absolute;left:' + (l.x * z - 0.5) + 'px;top:' + (l.y1 * z) + 'px;width:0;height:' + ((l.y2 - l.y1) * z) + 'px;border-left:1px dashed #e8463a"></div>' : '<div class="sg" style="position:absolute;top:' + (l.y * z - 0.5) + 'px;left:' + (l.x1 * z) + 'px;height:0;width:' + ((l.x2 - l.x1) * z) + 'px;border-top:1px dashed #e8463a"></div>'; }).join('');
+  }
+  App.showGuides = showGuides;
   var dsq = 0; function drawSelSoon() { cancelAnimationFrame(dsq); dsq = requestAnimationFrame(function () { rqDone(); }); }
   function rqDone() { cancelAnimationFrame(rq); renderNow(); }
   $('stageScroll').addEventListener('pointerup', function (e) {
-    var d = S.drag; if (!d) return; S.drag = null;
+    var d = S.drag; if (!d) return; S.drag = null; showGuides([]);
     if (d.moved) { App.endLive(); renderNow(); App.refreshThumb(); showCtx(); return; }
     // ketukan tanpa geser pada objek yang sudah terpilih membuka sunting teks
     if (d.was && canEditText(d.node) && !(e.shiftKey || e.ctrlKey)) enterEdit(d.node, e);
   });
-  $('stageScroll').addEventListener('pointercancel', function () { if (S.drag && S.drag.moved) App.endLive(); S.drag = null; });
+  $('stageScroll').addEventListener('pointercancel', function () { if (S.drag && S.drag.moved) App.endLive(); S.drag = null; showGuides([]); });
   $('stageScroll').addEventListener('dblclick', function (e) { var se = e.target.closest && e.target.closest('.shp'), top = se && topLevel(se), n = top && top.__node; if (n && inSlide(n) && canEditText(n) && !S.editing) { if (S.sel.indexOf(n) < 0) App.select([n]); enterEdit(n, e); } });
 
   function startHandle(e, tg) {
@@ -328,7 +358,7 @@
     if (!box) return;
     var wasPrompt = box.__prompt;
     if (wasPrompt) { box.classList.remove('prompt'); box.querySelectorAll('.ep').forEach(function (s) { s.textContent = '​'; }); box.__prompt = false; fixPromptColor(box, n); }
-    box.contentEditable = 'true'; box.spellcheck = false;
+    box.contentEditable = 'true'; box.spellcheck = !!App.spellOn; box.lang = App.spellLang || 'en';
     S.editing = { box: box, node: n, cell: cell }; $('ctx').hidden = true;
     box.focus({ preventScroll: true });
     var r = document.createRange(), sel = getSelection();

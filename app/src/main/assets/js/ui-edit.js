@@ -20,8 +20,11 @@
   // ---------- membuka dokumen ----------
   App.openPackage = function (pkg, name, id, fav) {
     closeEditing(true);
+    // berkas tanpa slide (mis. templat kosong) diberi satu slide supaya bisa disunting
+    var addedFirst = false;
+    try { if (!E.slidePaths(pkg).length) { var ls0 = E.layouts(pkg); if (ls0.length) { var l0 = ls0.filter(function (l) { return /^Title Slide$/i.test(l.name); })[0] || ls0[0]; E.addSlide(pkg, l0.path, -1); addedFirst = true; } } } catch (e0) { }
     S.pkg = pkg; S.name = (name || 'Presentation1').replace(/\.(pptx|ppt|potx)$/i, ''); S.id = id || U.uid(); S.fav = !!fav; S.cur = 0; S.sel = []; S.undo = []; S.redo = []; S.dirty = false;
-    S.curSnap = E.snapshot(pkg); S.fileSnap = S.curSnap; S.uri = null; S.view = 'normal';
+    S.curSnap = E.snapshot(pkg); S.fileSnap = S.curSnap; S.uri = null; S.view = 'normal'; if (addedFirst) S.dirty = true;
     $('docName').value = S.name; $('home').hidden = true; $('editor').hidden = false;
     setView('normal'); App.rebuildThumbs(); App.showSlide(0, true); App.fitStage(); emit('doc'); requestAnimationFrame(function () { App.fitStage(); setTimeout(function () { if (S.fit) App.fitStage(); }, 120); });
     history.pushState && 0;
@@ -42,8 +45,8 @@
   function live(fn) { fn(); S.dirty = true; } // perubahan sementara saat seret; riwayat ditutup oleh endLive
   App.beginLive = function () { S.liveBase = S.curSnap; };
   App.endLive = function () { if (S.liveBase) { var snap = E.snapshot(S.pkg); S.undo.push(S.liveBase); S.redo = []; S.curSnap = snap; S.liveBase = null; S.dirty = true; updUndoBtns(); scheduleSave(); } };
-  App.undo = function () { if (!S.undo.length) return; closeEditing(true); S.redo.push(S.curSnap); var s = S.undo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
-  App.redo = function () { if (!S.redo.length) return; closeEditing(true); S.undo.push(S.curSnap); var s = S.redo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
+  App.undo = function () { if (!S.pkg || !S.undo.length) return; closeEditing(true); S.redo.push(S.curSnap); var s = S.undo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
+  App.redo = function () { if (!S.pkg || !S.redo.length) return; closeEditing(true); S.undo.push(S.curSnap); var s = S.redo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
   function afterHistory() { var n = paths().length; if (S.cur >= n) S.cur = n - 1; S.sel = []; App.rebuildThumbs(); App.showSlide(S.cur, true); updUndoBtns(); S.dirty = true; scheduleSave(); }
 
   // ---------- simpan ----------
@@ -92,7 +95,7 @@
   }
   function renderSoon() { cancelAnimationFrame(rq); rq = requestAnimationFrame(renderNow); }
   App.showSlide = function (i, force) {
-    var n = paths().length; if (i < 0) i = 0; if (i >= n) i = n - 1;
+    var n = paths().length; if (!n) { S.cur = 0; S.sel = []; $('stSlide').textContent = 'No slides'; return; } if (i < 0) i = 0; if (i >= n) i = n - 1;
     if (S.editing) commitEdit();
     var ch = i !== S.cur || force; S.cur = i; if (ch) S.sel = [];
     renderNow(); markThumb(); updStatus(); loadNotes(); emit('slide');
@@ -105,11 +108,19 @@
     pv.appendChild(r.root); X.hydrate(r.root, S.pkg);
   }
   App.drawPreview = drawPreview;
+  var thumbIO = g.IntersectionObserver ? new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { var t = en.target; if (!en.isIntersecting || t.__done || !S.pkg) return; t.__done = 1; thumbIO.unobserve(t); try { drawPreview(t.querySelector('.pv'), t.__p, 150, t.__n); } catch (e) { console.error(e); } });
+  }, { root: null, rootMargin: '600px 0px' }) : null;
   App.rebuildThumbs = function () {
+    if (thumbIO) thumbIO.disconnect();
     var box = $('thumbs'); box.innerHTML = ''; var ps = paths(), sz = X.slideSize(S.pkg);
     ps.forEach(function (p, i) {
       var t = U.el('div', 'th' + (i === S.cur ? ' on' : ''), '<span class="n">' + (i + 1) + '</span><div class="pv"></div>'); t.dataset.i = i;
-      box.appendChild(t); try { drawPreview(t.querySelector('.pv'), p, 150, i + 1); } catch (e) { console.error(e); }
+      var pv0 = t.querySelector('.pv'); pv0.style.width = '150px'; pv0.style.height = Math.round(150 * sz.cy / sz.cx) + 'px';
+      box.appendChild(t);
+      // gambar mini dirender saat terlihat supaya dek besar cepat terbuka
+      if (thumbIO && ps.length > 12) { t.__p = p; t.__n = i + 1; thumbIO.observe(t); }
+      else try { drawPreview(pv0, p, 150, i + 1); t.__done = 1; } catch (e) { console.error(e); }
     });
     sortable(box, '.th', function (from, to) { closeEditing(); App.mutate(function () { E.moveSlide(S.pkg, from, to); }); S.cur = to > from ? to : to; App.rebuildThumbs(); App.showSlide(to, true); });
     if (!$('sorter').hidden) buildSorter();

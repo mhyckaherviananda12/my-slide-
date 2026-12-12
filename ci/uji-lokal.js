@@ -137,6 +137,11 @@ module.exports = async (page, catat, out) => {
   ok(chr2.n === 6 && chr2.out.every((c) => c >= 3), 'radar, bubble, kolom 3-D, pie 3-D tergambar (' + chr2.out.join(',') + ')');
   await ev(() => { document.getElementById('btnBack') && document.getElementById('btnBack').click(); }); await sleep(300);
 
+  // berkas tanpa slide tetap terbuka dengan satu slide siap sunting
+  const kosong = await ev(async () => { const pkg = await OXE.newDeck(); const u = await pkg.toBytes(); await Home.openBytes(u, 'kosong'); await new Promise((r) => setTimeout(r, 500)); return { n: App.paths().length, st: document.getElementById('stSlide').textContent }; });
+  ok(kosong.n === 1 && /Slide 1 of 1/.test(kosong.st), 'berkas tanpa slide terbuka dengan satu slide (' + kosong.n + ')');
+  await ev(() => App.closeDoc && App.closeDoc()); await sleep(400);
+
   // berkas bukan pptx ditolak ramah
   await ev(() => Home.openBytes(new Uint8Array([1, 2, 3, 4, 5]), 'rusak.pptx')); await sleep(400);
   ok(await ev(() => !document.getElementById('modal').hidden), 'berkas rusak menampilkan pesan, bukan crash');

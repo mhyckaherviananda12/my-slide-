@@ -319,11 +319,11 @@
       ps.margin = '0'; ps.minWidth = '0'; ps.overflowWrap = 'break-word'; ps.wordBreak = 'normal';
       if (wrap !== 'none') ps.whiteSpace = 'pre-wrap';
       // ukuran dasar paragraf
-      var runs = kids(p).filter(function (c) { return c.localName === 'r' || c.localName === 'fld' || c.localName === 'br'; });
+      var runs = kids(p).filter(function (c) { return c.localName === 'r' || c.localName === 'fld' || c.localName === 'br' || isM(c); });
       var baseR = { a: {}, fill: P.rpr.fill, latin: P.rpr.latin }; Object.assign(baseR.a, P.rpr.a);
       var szP = atn({ getAttribute: function () { return baseR.a.sz; }, hasAttribute: function () { return true; } }, 'sz', 1800);
       var firstSz = szP, firstFont = P.rpr.latin;
-      if (runs.length) { var r0 = kid(runs[0], 'rPr'); if (r0 && r0.hasAttribute('sz')) firstSz = atn(r0, 'sz', szP); if (r0 && kid(r0, 'latin')) firstFont = at(kid(r0, 'latin'), 'typeface'); }
+      if (runs.length) { var r0 = kid(runs[0], 'rPr'); if (!r0 && isM(runs[0])) { var ar0 = runs[0].getElementsByTagNameNS(C.NSMAP.a, 'rPr')[0]; if (ar0 && ar0.hasAttribute('sz')) r0 = ar0; } if (r0 && r0.hasAttribute('sz')) firstSz = atn(r0, 'sz', szP); if (r0 && kid(r0, 'latin')) firstFont = at(kid(r0, 'latin'), 'typeface'); }
       else { var ep = kid(p, 'endParaRPr'); if (ep && ep.hasAttribute('sz')) firstSz = atn(ep, 'sz', szP); }
       var fpx = firstSz / 100 * 4 / 3 * fscale, fnt = fontOf(firstFont || P.rpr.latin, ctx.theme);
       ps.fontSize = f2(fpx) + 'px';
@@ -365,6 +365,13 @@
       var any = false;
       runs.forEach(function (rn, ri) {
         if (rn.localName === 'br') { pdiv.appendChild(document.createElement('br')); return; }
+        if (isM(rn)) {
+          var ms = document.createElement('span'), MX = g.OXMATH, blk = rn.getElementsByTagNameNS('http://schemas.openxmlformats.org/officeDocument/2006/math', 'oMathPara').length > 0, mr = rn.getElementsByTagNameNS(C.NSMAP.a, 'rPr')[0], mc = P.rpr.fill, mR = { a: {}, fill: mc };
+          ms.className = 'mth' + (blk ? ' blk' : ''); ms.contentEditable = 'false'; ms.__mn = rn; ms.innerHTML = MX.toMathml(rn);
+          if (mr && mr.hasAttribute('sz')) ms.style.fontSize = f2(atn(mr, 'sz', 1800) / 100 * 4 / 3 * fscale) + 'px';
+          if (blk) { var mj = MX.justOf(rn); ms.style.textAlign = mj === 'left' ? 'left' : mj === 'right' ? 'right' : 'center'; }
+          var mcol = textFill(mR, ctx, o.defColor); if (mcol) ms.style.color = mcol; pdiv.appendChild(ms); any = true; if (!firstColor) firstColor = mcol; return;
+        }
         var R = { a: {}, fill: P.rpr.fill, latin: P.rpr.latin, hl: null, hlink: null, ln: P.rpr.ln, eff: P.rpr.eff }; Object.assign(R.a, P.rpr.a); if (o.bold && R.a.b == null) R.a.b = '1';
         applyR(R, kid(rn, 'rPr'));
         var sp2 = document.createElement('span'); sp2.__rn = rn; sp2.dataset.ri = ri;
@@ -434,7 +441,8 @@
     if (t === 'dt' || t === 'ftr' || t === 'sldNum') return '';
     return 'Click to add text';
   }
-  function textEmpty(sp) { var tb = kid(sp, 'txBody'); if (!tb) return true; return kids(tb, 'p').every(function (p) { return textOf(p).length === 0; }); }
+  function textEmpty(sp) { var tb = kid(sp, 'txBody'); if (!tb) return true; return kids(tb, 'p').every(function (p) { return textOf(p).length === 0 && !kids(p).some(isM); }); }
+  function isM(n) { return !!g.OXMATH && g.OXMATH.isMath(n); }
 
   function renderShape(sp, ctx, parent, o) {
     var n = sp.localName, hid = pth(sp, 'nvSpPr/cNvPr') || pth(sp, 'nvPicPr/cNvPr') || pth(sp, 'nvCxnSpPr/cNvPr') || pth(sp, 'nvGrpSpPr/cNvPr') || pth(sp, 'nvGraphicFramePr/cNvPr');

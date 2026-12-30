@@ -306,6 +306,7 @@
           if (ch.nodeType === 3) { var t = stripZW(ch.nodeValue); if (t) { var prev = out[out.length - 1], r = mkRun(t, prev || firstOld); out.push(r); } return; }
           if (ch.nodeType !== 1) return;
           if (ch.classList && (ch.classList.contains('bu'))) return;
+          if (ch.__mn) { out.push(ch.__mn.ownerDocument === d ? ch.__mn.cloneNode(true) : d.importNode(ch.__mn, true)); return; }
           if (ch.tagName === 'BR') { if (!ch.nextSibling && !ch.previousSibling) return; var br = d.createElementNS(NS.a, 'a:br'); var lr = out[out.length - 1] || firstOld; var rpb = lr && kid(lr, 'rPr'); if (rpb) br.appendChild(rpb.cloneNode(true)); out.push(br); return; }
           if (ch.__rn && !ch.__used) {
             ch.__used = true; var t2 = stripZW(ch.textContent);
@@ -320,7 +321,7 @@
       walk(div);
       divs.forEach(function () { });
       // hapus run lama
-      kids(p).forEach(function (r) { if (r.localName === 'r' || r.localName === 'fld' || r.localName === 'br') p.removeChild(r); });
+      kids(p).forEach(function (r) { if (r.localName === 'r' || r.localName === 'fld' || r.localName === 'br' || (g.OXMATH && g.OXMATH.isMath(r))) p.removeChild(r); });
       var ref = kid(p, 'endParaRPr');
       out.forEach(function (r) { p.insertBefore(r, ref); });
       lastP = p;

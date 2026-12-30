@@ -89,11 +89,13 @@
     return Promise.all(jobs);
   }
   // hasil kanvas lebar W piksel dari slide ke-idx
-  function slideCanvas(idx, W) {
+  function slideCanvas(idx, W, prep) {
     var p = E.slidePaths(S.pkg)[idx], r = X.renderSlide(S.pkg, p, { slideNo: idx + 1 });
     var host = U.el('div'); host.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + r.w + 'px;height:' + r.h + 'px;overflow:hidden;pointer-events:none';
     host.appendChild(r.root); document.body.appendChild(host); X.hydrate(r.root, S.pkg);
+    if (prep) prep(r.root);
     return waitMedia(r.root).then(function () { return inline(r.root); }).then(fontCss).then(function (css) {
+      if (!r.root.querySelector('.omath')) css = css.replace(/@font-face\{font-family:'STIX Two Math'[^}]*\}/, ''); // huruf rumus besar, hanya bila dipakai
       var html = new XMLSerializer().serializeToString(r.root);
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + r.w + '" height="' + r.h + '" viewBox="0 0 ' + r.w + ' ' + r.h + '"><foreignObject x="0" y="0" width="' + r.w + '" height="' + r.h + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:' + r.w + 'px;height:' + r.h + 'px;overflow:hidden"><style>' + css.replace(/<\/style/gi, '') + '</style>' + html + '</div></foreignObject></svg>';
       host.remove();

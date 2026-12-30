@@ -80,11 +80,48 @@
         var a = au[c.getAttribute('authorId')] || { name: 'Author', initials: 'A' }, tb = null, rl = null;
         Array.prototype.forEach.call(c.children, function (x) { if (x.localName === 'txBody') tb = x; else if (x.localName === 'replyLst') rl = x; });
         var text = modernText(tb);
-        if (rl) Array.prototype.forEach.call(rl.children, function (rp) { var rtb = null; Array.prototype.forEach.call(rp.children, function (x) { if (x.localName === 'txBody') rtb = x; }); var ra = au[rp.getAttribute('authorId')] || { name: 'Author' }; text += '\n  \u21B3 ' + ra.name + ': ' + modernText(rtb); });
-        out.push({ node: c, modern: true, author: a.name, initials: a.initials, dt: c.getAttribute('created') || '', text: text, x: 0, y: 0 });
+        var reps = [], head = text;
+        if (rl) Array.prototype.forEach.call(rl.children, function (rp) { var rtb = null; Array.prototype.forEach.call(rp.children, function (x) { if (x.localName === 'txBody') rtb = x; }); var ra = au[rp.getAttribute('authorId')] || { name: 'Author' }; text += '\n  \u21B3 ' + ra.name + ': ' + modernText(rtb); reps.push({ node: rp, author: ra.name, dt: rp.getAttribute('created') || '', text: modernText(rtb) }); });
+        out.push({ node: c, modern: true, author: a.name, initials: a.initials, dt: c.getAttribute('created') || '', text: text, head: head, replies: reps, resolved: c.getAttribute('status') === 'resolved', x: 12 + (out.length % 8) * 22, y: 12 + (out.length % 8) * 22 });
       });
     });
     return out;
+  }
+  // ---------- komentar modern (PowerPoint 365), ditulis dan dibalas ----------
+  var N188 = 'http://schemas.microsoft.com/office/powerpoint/2018/8/main', NPC = 'http://schemas.microsoft.com/office/powerpoint/2013/main/command', RM = 'http://schemas.microsoft.com/office/2018/10/relationships/', N14P = 'http://schemas.microsoft.com/office/powerpoint/2010/main';
+  function guid() { return '{' + 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3 | 8)).toString(16); }).toUpperCase() + '}'; }
+  function modRel(pkg, part, kind, target) { var id = pkg.addRel(part, kind, target), d = pkg.xml(C.relPathOf(part)); kids(d.documentElement, 'Relationship').forEach(function (r) { if (at(r, 'Id') === id) r.setAttribute('Type', RM + kind); }); pkg.touch(d); return id; }
+  function ini(n) { return (n.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'A').slice(0, 3); }
+  function modAuthor(pkg, name) {
+    var r = pkg.relOfType('ppt/presentation.xml', 'authors')[0], p = r && r.target;
+    if (!p) { p = 'ppt/authors.xml'; pkg.addPart(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p188:authorLst xmlns:a="' + C.NSMAP.a + '" xmlns:r="' + C.NSMAP.r + '" xmlns:p188="' + N188 + '"/>', 'application/vnd.ms-powerpoint.authors+xml'); modRel(pkg, 'ppt/presentation.xml', 'authors', p); }
+    var d = pkg.xml(p), a = kids(d.documentElement, 'author').filter(function (x) { return at(x, 'name') === name; })[0];
+    if (!a) { a = C.fromXml(d, '<p188:author xmlns:p188="' + N188 + '" id="' + guid() + '" name="' + esc(name) + '" initials="' + esc(ini(name)) + '" userId="' + esc(name) + '" providerId="None"/>'); d.documentElement.appendChild(a); pkg.touch(d); }
+    return at(a, 'id');
+  }
+  function creationId(pkg, slidePath) { // penanda slide yang dipakai komentar modern
+    var d = pkg.xml(slidePath), cs = kid(d.documentElement, 'cSld'), el = d.getElementsByTagNameNS(N14P, 'creationId')[0]; if (el && cs.contains(el)) return at(el, 'val');
+    var v = String(1 + Math.floor(Math.random() * 4294967294)), ext = kid(cs, 'extLst'); if (!ext) { ext = d.createElementNS(C.NSMAP.p, 'p:extLst'); cs.appendChild(ext); }
+    ext.appendChild(C.fromXml(d, '<p:ext xmlns:p="' + C.NSMAP.p + '" uri="{BB962C8B-B14F-4D97-AF65-F5344CB8AC3E}"><p14:creationId xmlns:p14="' + N14P + '" val="' + v + '"/></p:ext>')); pkg.touch(d); return v;
+  }
+  function modBody(text) { return '<p188:txBody><a:bodyPr/><a:lstStyle/>' + String(text).split('\n').map(function (l) { return '<a:p>' + (l ? '<a:r><a:rPr lang="en-US"/><a:t>' + esc(l) + '</a:t></a:r>' : '<a:endParaRPr lang="en-US"/>') + '</a:p>'; }).join('') + '</p188:txBody>'; }
+  var MNS = 'xmlns:p188="' + N188 + '" xmlns:a="' + C.NSMAP.a + '" xmlns:r="' + C.NSMAP.r + '"';
+  function stamp(dt) { var t = dt ? new Date(dt) : new Date(); if (isNaN(t)) t = new Date(); return t.toISOString().replace('Z', ''); }
+  function addModern(pkg, slidePath, text, author, dt) {
+    author = author || 'Author'; var aid = modAuthor(pkg, author), cid = creationId(pkg, slidePath), e = E.slideEntries(pkg).filter(function (x) { return x.path === slidePath; })[0], sid = e ? atn(e.node, 'id', 256) : 256, r = pkg.relOfType(slidePath, 'comments').filter(isModernRel)[0], p = r && r.target;
+    if (!p) { p = 'ppt/comments/modernComment_' + sid.toString(16).toUpperCase() + '_' + (+cid).toString(16).toUpperCase() + '.xml'; if (pkg.has(p) || pkg.text[p] != null) p = freePath(pkg, 'ppt/comments', 'modernComment_', 'xml'); pkg.addPart(p, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p188:cmLst ' + MNS + '/>', 'application/vnd.ms-powerpoint.comments+xml'); modRel(pkg, slidePath, 'comments', p); }
+    var d = pkg.xml(p), c = C.fromXml(d, '<p188:cm ' + MNS + ' id="' + guid() + '" authorId="' + aid + '" created="' + stamp(dt) + '"><pc:sldMkLst xmlns:pc="' + NPC + '"><pc:docMk/><pc:sldMk cId="' + cid + '" sldId="' + sid + '"/></pc:sldMkLst>' + modBody(text) + '</p188:cm>');
+    d.documentElement.appendChild(c); pkg.touch(d); return c;
+  }
+  function kidL(n, l) { return Array.prototype.filter.call(n.children, function (x) { return x.localName === l; })[0] || null; }
+  function replyModern(pkg, cm, text, author) { var d = cm.ownerDocument, rl = kidL(cm, 'replyLst'); if (!rl) { rl = d.createElementNS(N188, 'p188:replyLst'); cm.insertBefore(rl, kidL(cm, 'txBody')); } var r = C.fromXml(d, '<p188:reply ' + MNS + ' id="' + guid() + '" authorId="' + modAuthor(pkg, author || 'Author') + '" created="' + stamp() + '">' + modBody(text) + '</p188:reply>'); rl.appendChild(r); pkg.touch(d); return r; }
+  function setModernText(pkg, node, text) { var d = node.ownerDocument, n = C.fromXml(d, modBody(text).replace('<p188:txBody>', '<p188:txBody ' + MNS + '>')), o = kidL(node, 'txBody'); if (o) node.replaceChild(n, o); else node.appendChild(n); pkg.touch(d); }
+  function resolveModern(pkg, node, on) { if (on) node.setAttribute('status', 'resolved'); else node.removeAttribute('status'); pkg.touch(node.ownerDocument); }
+  function deleteModern(pkg, slidePath, node) { var d = node.ownerDocument, par = node.parentNode; par.removeChild(node); if (par.localName === 'replyLst' && !par.children.length) par.parentNode.removeChild(par); pkg.touch(d); if (!d.documentElement.children.length) pkg.relOfType(slidePath, 'comments').filter(isModernRel).forEach(function (r) { pkg.removeRel(slidePath, r.id); pkg.removePart(r.target); }); }
+  // ubah semua komentar lama menjadi komentar modern
+  function toModern(pkg) {
+    var n = 0; E.slidePaths(pkg).forEach(function (p) { var l = getComments(pkg, p).filter(function (c) { return !c.modern; }); l.forEach(function (c) { addModern(pkg, p, c.text, c.author, c.dt); n++; }); if (l.length) pkg.relOfType(p, 'comments').filter(function (r) { return !isModernRel(r); }).forEach(function (r) { pkg.removeRel(p, r.id); pkg.removePart(r.target); }); });
+    pkg.relOfType('ppt/presentation.xml', 'commentAuthors').forEach(function (r) { pkg.removeRel('ppt/presentation.xml', r.id); pkg.removePart(r.target); }); return n;
   }
   function authorOf(pkg, id) { var d = pkg.xml(AUTH), r = null; if (d) kids(d.documentElement, 'cmAuthor').forEach(function (a) { if (atn(a, 'id', -1) === id) r = a; }); return r; }
   function getComments(pkg, slidePath) {
@@ -150,6 +187,6 @@
     pkg.touch(d);
   }
 
-  g.OXEX = { hasModernComments: hasModern, addMedia: addMedia, mountMedia: mountMedia, getComments: getComments, addComment: addComment, setCommentText: setCommentText, deleteComment: deleteComment, replaceText: replaceText, setSpEl: setSpEl, MIME: MIME };
+  g.OXEX = { hasModernComments: hasModern, addModern: addModern, replyModern: replyModern, setModernText: setModernText, resolveModern: resolveModern, deleteModern: deleteModern, toModern: toModern, addMedia: addMedia, mountMedia: mountMedia, getComments: getComments, addComment: addComment, setCommentText: setCommentText, deleteComment: deleteComment, replaceText: replaceText, setSpEl: setSpEl, MIME: MIME };
   g.mountMedia = mountMedia;
 })(window);

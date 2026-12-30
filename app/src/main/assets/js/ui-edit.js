@@ -349,6 +349,7 @@
     n.appendChild(C.fromXml(n.ownerDocument, '<p:txBody><a:bodyPr rtlCol="0" anchor="ctr"/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></p:txBody>')); S.pkg.touch(n);
   }
   function enterEdit(n, ev) {
+    if (App.mathEdit && App.mathEdit(n, ev)) return;
     if (S.editing) commitEdit();
     var cell = null;
     if (n.localName === 'graphicFrame') {
@@ -426,7 +427,7 @@
   // ---------- posisi pilihan teks ----------
   function textCount(n) { // jumlah karakter terhitung pada simpul
     if (n.nodeType === 3) return n.nodeValue.replace(/​/g, '').length;
-    if (n.nodeType !== 1) return 0; if (n.classList && n.classList.contains('bu')) return 0; if (n.tagName === 'BR') return 1;
+    if (n.nodeType !== 1) return 0; if (n.classList && (n.classList.contains('bu') || n.classList.contains('mth'))) return 0; if (n.tagName === 'BR') return 1;
     var t = 0; n.childNodes.forEach(function (c) { t += textCount(c); }); return t;
   }
   function paraOf(box, node) { var p = node; while (p && p.parentNode !== box) p = p.parentNode; return p; }
@@ -438,7 +439,7 @@
       if (done) return;
       if (n === node) { if (n.nodeType === 3) { cnt += n.nodeValue.slice(0, off).replace(/​/g, '').length; } else { for (var i2 = 0; i2 < off; i2++) cnt += textCount(n.childNodes[i2]); } done = true; return; }
       if (n.nodeType === 3) { cnt += textCount(n); return; }
-      if (n.nodeType !== 1 || (n.classList && n.classList.contains('bu'))) return;
+      if (n.nodeType !== 1 || (n.classList && (n.classList.contains('bu') || n.classList.contains('mth')))) return;
       if (n.tagName === 'BR') { cnt += 1; return; }
       for (var c = n.firstChild; c && !done; c = c.nextSibling) walk(c);
     })(p);
@@ -450,7 +451,7 @@
     (function walk(n) {
       if (res) return;
       if (n.nodeType === 3) { var s = n.nodeValue, c = 0; for (var i = 0; i <= s.length; i++) { if (c === left) { res = { n: n, o: i }; return; } if (i < s.length && s[i] !== '​') c++; } left -= c; return; }
-      if (n.nodeType !== 1 || (n.classList && n.classList.contains('bu'))) return;
+      if (n.nodeType !== 1 || (n.classList && (n.classList.contains('bu') || n.classList.contains('mth')))) return;
       if (n.tagName === 'BR') { if (left === 0) { res = { n: n.parentNode, o: Array.prototype.indexOf.call(n.parentNode.childNodes, n) }; return; } left -= 1; return; }
       for (var ch = n.firstChild; ch && !res; ch = ch.nextSibling) walk(ch);
     })(p);

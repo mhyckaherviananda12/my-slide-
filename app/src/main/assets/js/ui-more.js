@@ -342,7 +342,7 @@
   function curComments() { return g.OXEX.getComments(S.pkg, App.curPath()); }
   function allComments() { var out = []; E.slidePaths(S.pkg).forEach(function (p, i) { g.OXEX.getComments(S.pkg, p).forEach(function (c) { c.si = i; c.path = p; out.push(c); }); }); return out; }
   function commentDialog(existing) {
-    if (!existing && g.OXEX.hasModernComments(S.pkg)) { U.toast('This file uses modern comments. They can be read here but not added or edited.'); return; }
+    if (existing && existing.modern) { modernDialog(existing); return; }
     U.modal(function (b, close) {
       b.appendChild(U.el('h3', null, existing ? 'Comment' : 'New Comment'));
       if (existing) b.appendChild(U.el('div', null, '<span style="font-size:12px;color:#aaa">' + esc(existing.author) + (existing.dt ? ' · ' + esc(new Date(existing.dt).toLocaleString('en-US')) : '') + '</span>'));
@@ -350,15 +350,41 @@
       var ta = U.el('textarea'); ta.id = 'cmT'; ta.rows = 5; ta.style.cssText = 'width:100%;margin-top:8px;background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:6px;padding:8px;font:14px Carlito,sans-serif'; ta.value = existing ? existing.text : ''; if (existing && existing.modern) { ta.readOnly = true; ta.rows = 8; } b.appendChild(ta);
       var bt = U.el('div', 'btns'), c = U.el('button', 'btn', 'Cancel'), o = U.el('button', 'btn pri', existing ? 'Save' : 'Post');
       c.onclick = close;
-      if (existing && existing.modern) { c.textContent = 'Close'; bt.appendChild(c); b.appendChild(bt); return; }
       if (existing) { var del = U.el('button', 'btn', 'Delete'); del.onclick = function () { close(); App.mutate(function () { g.OXEX.deleteComment(S.pkg, App.curPath(), existing.node); }); refreshComments(); RB.refresh(); }; bt.appendChild(del); }
       o.onclick = function () {
         var t = ta.value.trim(), nm0 = existing ? '' : (($('cmA').value || 'Author').trim() || 'Author'); if (!t) { close(); return; } close();
         if (existing) App.mutate(function () { g.OXEX.setCommentText(S.pkg, existing.node, t); });
-        else { var nm = nm0; try { localStorage.setItem('ms_author', nm); } catch (e) { } var n = curComments().length; App.mutate(function () { g.OXEX.addComment(S.pkg, App.curPath(), t, nm, 12 + (n % 8) * 22, 12 + (n % 8) * 22); }); }
+        else { var nm = nm0; try { localStorage.setItem('ms_author', nm); } catch (e) { } var n = curComments().length; App.mutate(function () { if (useModern()) g.OXEX.addModern(S.pkg, App.curPath(), t, nm); else g.OXEX.addComment(S.pkg, App.curPath(), t, nm, 12 + (n % 8) * 22, 12 + (n % 8) * 22); }); }
         refreshComments(); RB.refresh();
       };
       bt.appendChild(c); bt.appendChild(o); b.appendChild(bt); setTimeout(function () { ta.focus(); }, 50);
+    });
+  }
+  // berkas tanpa komentar lama memakai pilihan pengguna, berkas yang sudah modern selalu modern
+  function useModern() { if (g.OXEX.hasModernComments(S.pkg)) return true; if (allComments().length) return false; try { return localStorage.getItem('ms_modern') === '1'; } catch (e) { return false; } }
+  App.useModernComments = useModern;
+  App.setModernComments = function (on) {
+    if (!on) { if (g.OXEX.hasModernComments(S.pkg)) { U.toast('This file already uses modern comments'); return false; } try { localStorage.setItem('ms_modern', '0'); } catch (e) { } U.toast('New comments use the classic format'); return true; }
+    try { localStorage.setItem('ms_modern', '1'); } catch (e) { } var n = 0; if (allComments().length && !g.OXEX.hasModernComments(S.pkg)) App.mutate(function () { n = g.OXEX.toModern(S.pkg); }); refreshComments(); U.toast(n ? n + ' comment' + (n > 1 ? 's' : '') + ' converted to modern comments' : 'New comments use the modern format, for Microsoft 365'); return true;
+  };
+  function modernDialog(c) {
+    U.modal(function (b, close) {
+      function again() { close(); refreshComments(); RB.refresh(); setTimeout(function () { var l = curComments().filter(function (x) { return x.node === c.node; })[0]; if (l) modernDialog(l); }, 60); }
+      function who(a, dt) { return '<b style="font-size:13px">' + esc(a) + '</b> <span style="font-size:12px;color:#aaa">' + (dt ? esc(new Date(dt + (/Z|[+]/.test(dt) ? '' : 'Z')).toLocaleString('en-US')) : '') + '</span>'; }
+      b.appendChild(U.el('h3', null, c.resolved ? 'Comment (resolved)' : 'Comment')); var th = U.el('div'); th.style.cssText = 'max-height:40vh;overflow:auto;display:grid;gap:8px';
+      function item(a, dt, text, node, ind) {
+        var d = U.el('div', 'cmitem', who(a, dt) + '<div style="white-space:pre-wrap;margin-top:3px">' + esc(text) + '</div>'); d.style.cssText = 'background:#1f1f1f;border-radius:6px;padding:8px 10px;margin-left:' + (ind ? 22 : 0) + 'px'; var r = U.el('div'); r.style.cssText = 'display:flex;gap:6px;margin-top:4px';
+        var ed = U.el('button', 'btn', 'Edit'), de = U.el('button', 'btn', 'Delete');
+        ed.onclick = function () { var t = U.el('textarea'); t.value = text; t.rows = 3; t.style.cssText = ta.style.cssText; d.innerHTML = ''; d.appendChild(t); var sv = U.el('button', 'btn pri', 'Save'); sv.onclick = function () { var v = t.value.trim(); if (v) App.mutate(function () { g.OXEX.setModernText(S.pkg, node, v); }); again(); }; d.appendChild(sv); t.focus(); };
+        de.onclick = function () { App.mutate(function () { g.OXEX.deleteModern(S.pkg, App.curPath(), node); }); if (ind) again(); else { close(); refreshComments(); RB.refresh(); } };
+        r.appendChild(ed); r.appendChild(de); d.appendChild(r); th.appendChild(d);
+      }
+      var ta = U.el('textarea'); ta.id = 'cmR'; ta.rows = 2; ta.placeholder = 'Reply'; ta.style.cssText = 'width:100%;box-sizing:border-box;margin-top:8px;background:#2b2b2b;color:#eee;border:1px solid #555;border-radius:6px;padding:8px;font:14px Carlito,sans-serif';
+      item(c.author, c.dt, c.head, c.node, false); (c.replies || []).forEach(function (r) { item(r.author, r.dt, r.text, r.node, true); }); b.appendChild(th); b.appendChild(ta);
+      var bt = U.el('div', 'btns'), cl = U.el('button', 'btn', 'Close'), rs = U.el('button', 'btn', c.resolved ? 'Reopen' : 'Resolve'), rp = U.el('button', 'btn pri', 'Reply');
+      cl.onclick = close; rs.onclick = function () { App.mutate(function () { g.OXEX.resolveModern(S.pkg, c.node, !c.resolved); }); close(); refreshComments(); RB.refresh(); };
+      rp.onclick = function () { var t = ta.value.trim(); if (!t) return; App.mutate(function () { g.OXEX.replyModern(S.pkg, c.node, t, authorName()); }); again(); };
+      bt.appendChild(cl); bt.appendChild(rs); bt.appendChild(rp); b.appendChild(bt);
     });
   }
   function refreshComments() {
@@ -389,9 +415,9 @@
   }
   RB.tabs.review = function () {
     return [
-      grp('Comments', [btn('New Comment', null, function () { commentDialog(null); }, { big: true, glyph: '💬' }), btn('Delete', null, function () { var l = curComments(); if (!l.length) { U.toast('No comments on this slide'); return; } var last = l[l.length - 1]; if (last.modern) { U.toast('Modern comments cannot be deleted here'); return; } App.mutate(function () { g.OXEX.deleteComment(S.pkg, App.curPath(), last.node); }); refreshComments(); }, { big: true, glyph: '✕' }),
+      grp('Comments', [btn('New Comment', null, function () { commentDialog(null); }, { big: true, glyph: '💬' }), btn('Delete', null, function () { var l = curComments(); if (!l.length) { U.toast('No comments on this slide'); return; } var last = l[l.length - 1]; App.mutate(function () { (last.modern ? g.OXEX.deleteModern : g.OXEX.deleteComment)(S.pkg, App.curPath(), last.node); }); refreshComments(); }, { big: true, glyph: '✕' }),
         btn('Previous', null, function () { stepComment(-1); }, { big: true, glyph: '‹' }), btn('Next', null, function () { stepComment(1); }, { big: true, glyph: '›' }),
-        btn('Show Comments', null, function () { S.showComments = !S.showComments; refreshComments(); RB.refresh(); }, { big: true, glyph: '☰', on: function () { return !!S.showComments; } }), btn('Comments Pane', null, commentsPane, { big: true, glyph: '≡', car: true })])
+        btn('Show Comments', null, function () { S.showComments = !S.showComments; refreshComments(); RB.refresh(); }, { big: true, glyph: '☰', on: function () { return !!S.showComments; } }), btn('Comments Pane', null, commentsPane, { big: true, glyph: '≡', car: true }), btn('Modern Comments', null, function () { App.setModernComments(!useModern()); RB.refresh(); }, { big: true, glyph: '⇄', on: useModern })])
     ];
   };
 

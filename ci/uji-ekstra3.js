@@ -58,4 +58,81 @@ module.exports = async (page, catat, out) => {
   });
   ok(m4.back && !m4.mv && m4.open && m4.left === 96 && m4.top === 24, 'memindah placeholder tata letak ikut memindah slide, tombol kembali keluar dari Slide Master ' + JSON.stringify(m4));
   await simpan('master.pptx');
+
+  // ---------- Equation ----------
+  await dek(); await sleep(300);
+  const e1 = await ev(async () => {
+    const res = [], bad = [];
+    for (const [n, src] of App.EQREADY) { try { const x = OXMATH.ommlXml(src), d = new DOMParser().parseFromString(x, 'text/xml'); if (d.getElementsByTagName('parsererror').length) bad.push(n + ' xml'); const back = OXMATH.toLatex(d.documentElement), x2 = OXMATH.ommlXml(back); if (x2 !== x) bad.push(n + ' bolak balik ' + back); res.push(n); } catch (e) { bad.push(n + ' ' + e.message); } }
+    const err = ['\\frac{1}', '\\sqrt{x', '\\foo', '\\left( x'].map((s) => { try { OXMATH.toOmml(s); return 'lolos'; } catch (e) { return e.message; } });
+    App.showSlide(2, true); App.insertEquation(App.EQREADY[0][1], 40);
+    const m = document.querySelector('#stage .mth math'), r = m.getBoundingClientRect(), fr = m.querySelector('mfrac').getBoundingClientRect(), sh = document.querySelector('#stage .shp').getBoundingClientRect();
+    await document.fonts.load("20px 'STIX Two Math'");
+    return { n: res.length, bad, err, w: r.width, h: r.height, fh: fr.height, inside: r.left >= sh.left - 2 && r.right <= sh.right + 2 && r.top >= sh.top - 4 && r.bottom <= sh.bottom + 4, font: document.fonts.check("20px 'STIX Two Math'", 'x') };
+  });
+  ok(e1.n === 14 && !e1.bad.length, 'empat belas rumus siap pakai utuh bolak balik LaTeX dan OMML ' + e1.bad.join(' ; '));
+  ok(!e1.err.includes('lolos'), 'rumus salah ketik diberi pesan jelas (' + e1.err.join(' ; ') + ')');
+  ok(e1.fh > 20 && e1.w > 60 && e1.inside && e1.font, 'rumus tergambar sebagai pecahan sungguhan di dalam kotaknya ' + JSON.stringify([e1.w, e1.h, e1.fh, e1.inside]));
+  const e2 = await ev(async () => {
+    const u = await OXE.exportBytes(App.S.pkg), z = await JSZip.loadAsync(u), n = App.curPath(), x = await z.file(n).async('string');
+    await Home.openBytes(u, 'rumus'); await new Promise((r) => setTimeout(r, 500)); App.showSlide(2, true);
+    const node = App.shapes()[0], again = !!document.querySelector('#stage .mth mfrac');
+    App.enterEdit(node); await new Promise((r) => setTimeout(r, 200)); const src = document.getElementById('eqSrc') && document.getElementById('eqSrc').value;
+    const ta = document.getElementById('eqSrc'); ta.value = 'E = mc^2'; ta.oninput(); [...document.querySelectorAll('#modalBox button')].find((b) => b.textContent === 'Update').click(); await new Promise((r) => setTimeout(r, 200));
+    const now = document.querySelector('#stage .mth').textContent;
+    // rumus di tengah kalimat bertahan setelah teks disunting
+    App.showSlide(1, true); isi(1, 'Luas lingkaran adalah besar'); const sp = App.shapes()[0]; App.insertInlineEquation(sp, { b: { pi: 0, off: 22 } }, '\\pi r^2');
+    const mid = document.querySelector('#stage .shp .tx').textContent; App.enterEdit(App.shapes()[0]); const box = App.S.editing.box; box.querySelectorAll('span[data-ri]')[0].firstChild.nodeValue = 'Nilai luas lingkaran '; App.commitEdit();
+    const after = document.querySelector('#stage .shp .tx').textContent, still = !!document.querySelector('#stage .shp .tx .mth msup');
+    return { wrap: /<mc:AlternateContent[^>]*><mc:Choice[^>]*Requires="a14"/.test(x) && /<mc:Fallback>/.test(x) && /<m:oMathPara/.test(x), again, src, now, mid, after, still };
+  });
+  ok(e2.wrap && e2.again, 'rumus disimpan dalam format rumus PowerPoint dan terbuka lagi');
+  ok(/\\frac/.test(e2.src || '') && /E/.test(e2.now) && !/a/.test(e2.now), 'rumus bisa disunting ulang (' + e2.src + ')');
+  ok(e2.still && /^Nilai luas/.test(e2.after), 'rumus di tengah kalimat tetap utuh setelah teks disunting (' + e2.after + ')');
+  await ev(() => { App.showSlide(2, true); App.newSlide(OXE.layouts(App.S.pkg).find((l) => l.name === 'Blank').path); App.insertEquation(App.EQREADY[5][1], 28); }); await simpan('rumus.pptx');
+  fs.writeFileSync(path.join(out, 'rumus.png'), Buffer.from(await ev(async () => { const b = await App.slidePng(3, 1280); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }), 'base64'));
+
+  // ---------- cetak ----------
+  const pr = await ev(async () => {
+    App.mutate(() => { OXE.setNotes(App.S.pkg, App.paths()[1], 'Catatan pembicara yang panjang. '.repeat(260)); });
+    const idx = [0, 1, 2, 3], r = {}; const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+    for (const l of ['full', 'notes', 'outline', 'h1', 'h2', 'h3', 'h4', 'h6', 'h9']) { const p = await App.makePages({ layout: l, idx, paper: 'a4' }); r[l] = p.pages.length + (p.land ? 'L' : 'P'); }
+    const pdf = await App.pagesPdf({ layout: 'h3', idx, paper: 'a4' }), pn = await App.pagesPdf({ layout: 'notes', idx, paper: 'a4' });
+    return { r, h3: b64(pdf), notes: b64(pn), range: App.parseRange('1-3, 5, 9', 6).join() };
+  });
+  fs.writeFileSync(path.join(out, 'handout3.pdf'), Buffer.from(pr.h3, 'base64')); fs.writeFileSync(path.join(out, 'notes.pdf'), Buffer.from(pr.notes, 'base64'));
+  ok(pr.r.full === '4L' && pr.r.h1 === '4P' && pr.r.h2 === '2P' && pr.r.h3 === '2P' && pr.r.h4 === '1P' && pr.r.h9 === '1P' && pr.r.outline === '1P', 'sembilan tata letak cetak menghasilkan jumlah halaman yang benar ' + JSON.stringify(pr.r));
+  ok(parseInt(pr.r.notes) > 4, 'catatan panjang berlanjut ke halaman berikutnya (' + pr.r.notes + ')');
+  ok(pr.range === '0,1,2,4', 'rentang slide khusus dibaca benar');
+
+  // ---------- export video ----------
+  const vd = await ev(async () => {
+    App.mutate(() => { const p = App.paths(); OXE.setTransition(App.S.pkg, p[1], { type: 'push', dir: 'l', dur: 1 }); OXE.setTransition(App.S.pkg, p[2], { type: 'fade', dur: 0.5, adv: true, advTm: 2 }); });
+    App.showSlide(2, true); const id = App.shapes()[0].getElementsByTagNameNS('*', 'cNvPr')[0].getAttribute('id'); App.mutate(() => OXE.setAnims(App.S.pkg, App.curPath(), [{ spid: id, k: 'fadeIn', node: 'click', dur: 500, delay: 0 }]));
+    const plan = App.videoPlan({ sec: 1 }).map((p) => [p.hold, p.trans && p.trans.id, p.steps]);
+    if (typeof VideoEncoder === 'undefined') return { plan, none: true };
+    const v = await App.exportVideo({ h: 360, sec: 1 }); let s = ''; for (let i = 0; i < v.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, v.bytes.subarray(i, i + 0x8000));
+    const vv = document.createElement('video'); vv.muted = true; vv.src = URL.createObjectURL(new Blob([v.bytes], { type: 'video/mp4' })); const dur = await new Promise((r) => { vv.onloadedmetadata = () => r([vv.duration, vv.videoWidth, vv.videoHeight]); vv.onerror = () => r([0, 0, 0]); setTimeout(() => r([-1, 0, 0]), 8000); });
+    return { plan, w: v.w, h: v.h, sec: v.sec, codec: v.codec, dur, b: btoa(s) };
+  });
+  if (vd.b) fs.writeFileSync(path.join(out, 'video.mp4'), Buffer.from(vd.b, 'base64')); delete vd.b;
+  ok(vd.none || (vd.w === 640 && Math.abs(vd.dur[0] - vd.sec) < 0.3 && vd.dur[1] === 640), 'export video menghasilkan MP4 yang bisa diputar ' + JSON.stringify(vd));
+
+  // ---------- komentar modern ----------
+  await dek(); await sleep(300);
+  const cm = await ev(async () => {
+    App.showSlide(1, true); App.mutate(() => { OXEX.addComment(App.S.pkg, App.curPath(), 'Komentar lama satu', 'Mhycka H', 10, 10); });
+    App.setModernComments(true); const l1 = OXEX.getComments(App.S.pkg, App.curPath());
+    App.mutate(() => OXEX.replyModern(App.S.pkg, l1[0].node, 'Balasan dari dosen', 'Dosen')); App.mutate(() => OXEX.addModern(App.S.pkg, App.curPath(), 'Kedua\nbaris dua', 'Mhycka H')); App.mutate(() => OXEX.resolveModern(App.S.pkg, OXEX.getComments(App.S.pkg, App.curPath())[1].node, true));
+    const u = await OXE.exportBytes(App.S.pkg), z = await JSZip.loadAsync(u), f = Object.keys(z.files), ct = await z.file('[Content_Types].xml').async('string'), mf = f.find((x) => /modernComment/.test(x)), x = mf ? await z.file(mf).async('string') : '', au = z.file('ppt/authors.xml') ? await z.file('ppt/authors.xml').async('string') : '';
+    await Home.openBytes(u, 'komentar'); await new Promise((r) => setTimeout(r, 400)); App.showSlide(1, true); await new Promise((r) => setTimeout(r, 100));
+    const l = OXEX.getComments(App.S.pkg, App.curPath()), badge = document.querySelectorAll('.cmbadge').length; document.querySelector('.cmbadge').click(); await new Promise((r) => setTimeout(r, 100)); const items = document.querySelectorAll('#modalBox .cmitem').length; document.getElementById('modal').hidden = true;
+    const sid = OXE.slideEntries(App.S.pkg)[1].node.getAttribute('id'), cid = App.S.pkg.xml(App.curPath()).getElementsByTagNameNS('*', 'creationId')[0].getAttribute('val');
+    App.mutate(() => l.slice().forEach((c) => OXEX.deleteModern(App.S.pkg, App.curPath(), c.node))); const left = OXEX.getComments(App.S.pkg, App.curPath()).length; App.undo(); const back = OXEX.getComments(App.S.pkg, App.curPath()).length; localStorage.removeItem('ms_modern');
+    return { old: f.filter((x) => /comments\/comment\d|commentAuthors/.test(x)).length, ct: /ms-powerpoint\.comments\+xml/.test(ct) && /ms-powerpoint\.authors\+xml/.test(ct), anchor: x.includes('cId="' + cid + '" sldId="' + sid + '"'), authors: (au.match(/<p188:author /g) || []).length, n: l.length, rep: l[0].replies.length, res: l[1].resolved, badge, items, left, back };
+  });
+  ok(cm.old === 0 && cm.ct && cm.anchor && cm.authors === 2, 'komentar lama diubah menjadi komentar modern dan terikat ke slide ' + JSON.stringify(cm));
+  ok(cm.n === 2 && cm.rep === 1 && cm.res && cm.badge === 2 && cm.items === 2 && cm.left === 0 && cm.back === 2, 'komentar modern bisa dibalas, diselesaikan, dihapus, dan diurungkan');
+  await simpan('komentar.pptx');
+  await ev(() => App.closeDoc()); await sleep(300);
 };

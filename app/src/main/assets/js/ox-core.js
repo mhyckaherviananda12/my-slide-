@@ -62,7 +62,9 @@
     if (this.docs[path]) return this.docs[path];
     var s = this.text[path]; if (s == null) return null;
     var d = parse(s); if (d.getElementsByTagName('parsererror').length) return null;
-    d._path = path; this.docs[path] = d; return d;
+    d._path = path; this.docs[path] = d;
+    if (g.OXMATH && s.indexOf('oMath') >= 0 && g.OXMATH.RX.test(path) && g.OXMATH.unwrap(d)) this.dirty[path] = true;
+    return d;
   };
   Pkg.prototype.touch = function (nodeOrDoc) { var d = nodeOrDoc.ownerDocument || nodeOrDoc; d._ver = (d._ver || 0) + 1; if (d._path) this.dirty[d._path] = true; };
   Pkg.prototype.setXml = function (path, doc) { doc._path = path; this.docs[path] = doc; this.dirty[path] = true; delete this.text[path]; };
@@ -156,7 +158,7 @@
   Pkg.prototype.toBytes = function () {
     var self = this, ex = self.exportOverride; self.exportOverride = null;
     Object.keys(self.docs).forEach(function (p) {
-      if (self.dirty[p]) { var s = ser(self.docs[p]); if (s.indexOf('<?xml') !== 0) s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + s; self.zip.file(p, s, { createFolders: false }); }
+      if (self.dirty[p]) { var dc = self.docs[p], s = ser(g.OXMATH && g.OXMATH.RX.test(p) && g.OXMATH.hasMath(dc) ? g.OXMATH.wrapDoc(dc) : dc); if (s.indexOf('<?xml') !== 0) s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + s; self.zip.file(p, s, { createFolders: false }); }
     });
     // zip baru tanpa entri folder (entri folder membuat berkas gagal dibuka layanan awan) dan [Content_Types].xml di depan
     var nz = new JSZip(), ctx = ex ? (ex.ct.indexOf('<?xml') !== 0 ? '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + ex.ct : ex.ct) : null, skip = ex ? ex.skip : {};

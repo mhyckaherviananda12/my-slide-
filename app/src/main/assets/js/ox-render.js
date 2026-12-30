@@ -625,7 +625,7 @@
       }
     }
     var main = ctx.kind === 'slide' ? ctx.slide : ctx.kind === 'layout' ? ctx.layout : ctx.master;
-    renderTree(treeOf(main), ctx, root, ctx.kind === 'slide' ? o : { edit: false });
+    renderTree(treeOf(main), ctx, root, ctx.kind === 'slide' || opts.editAny ? o : { edit: false });
     return { root: root, ctx: ctx, w: W, h: H };
   }
   // bentuk bawaan berlapis, misalnya wajah smiley dan kubus

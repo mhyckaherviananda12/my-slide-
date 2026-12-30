@@ -97,6 +97,7 @@
     if (S.sel.length) { App.select([]); return true; }
     if (S.view === 'sorter') { App.setView('normal'); return true; }
     if (innerWidth <= 820 && $('thumbs').classList.contains('open')) { $('thumbs').classList.remove('open'); return true; }
+    if (S.masterView) { App.closeMaster(); return true; }
     App.closeDoc(); return true;
   };
 

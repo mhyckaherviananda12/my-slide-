@@ -93,4 +93,6 @@ module.exports = async (page, catat, out) => {
     return { got };
   });
   ok(ey.got === '1E90FF', 'eyedropper mengambil warna dari slide (' + ey.got + ')');
+
+  await require('./uji-ekstra3.js')(page, catat, out);
 };

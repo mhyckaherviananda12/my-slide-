@@ -117,7 +117,7 @@
   var collapsed = {};
   var oThumbs = App.rebuildThumbs;
   App.rebuildThumbs = function () {
-    oThumbs();
+    oThumbs(); if (S.masterView) return;
     var ss = App.sections(); if (!ss) return; var box = $('thumbs'), ths = box.querySelectorAll('.th');
     ss.forEach(function (s, k) {
       var first = s.slides.length ? ths[Math.min.apply(null, s.slides)] : null, hd = U.el('div', 'sechd' + (collapsed[s.name] ? ' col' : ''), '<span class="car">▾</span><span class="nm">' + esc(s.name) + '</span><span class="cnt">' + s.slides.length + '</span>');

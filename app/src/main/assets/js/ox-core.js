@@ -64,7 +64,7 @@
     var d = parse(s); if (d.getElementsByTagName('parsererror').length) return null;
     d._path = path; this.docs[path] = d; return d;
   };
-  Pkg.prototype.touch = function (nodeOrDoc) { var d = nodeOrDoc.ownerDocument || nodeOrDoc; if (d._path) this.dirty[d._path] = true; };
+  Pkg.prototype.touch = function (nodeOrDoc) { var d = nodeOrDoc.ownerDocument || nodeOrDoc; d._ver = (d._ver || 0) + 1; if (d._path) this.dirty[d._path] = true; };
   Pkg.prototype.setXml = function (path, doc) { doc._path = path; this.docs[path] = doc; this.dirty[path] = true; delete this.text[path]; };
   Pkg.prototype.rels = function (part) {
     var d = this.xml(relPathOf(part)), out = [];

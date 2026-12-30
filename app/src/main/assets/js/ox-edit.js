@@ -462,11 +462,21 @@
   }
 
   // ---------- riwayat ----------
-  var HIST_RE = /^(ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|\[Content_Types\]\.xml|ppt\/slides\/.*|ppt\/notesSlides\/.*|ppt\/comments\/.*|ppt\/commentAuthors\.xml|ppt\/notesMasters\/.*|ppt\/theme\/.*|ppt\/slideMasters\/slideMaster\d+\.xml)$/;
-  function snapshot(pkg) { var s = { docs: {}, tv: pkg.themeVer || 0 }; Object.keys(pkg.text).forEach(function (p) { if (HIST_RE.test(p) && !pkg.docs[p]) s.docs[p] = pkg.text[p]; }); Object.keys(pkg.docs).forEach(function (p) { if (HIST_RE.test(p)) s.docs[p] = C.ser(pkg.docs[p]); }); return s; }
+  var HIST_RE = /^(ppt\/presentation\.xml|ppt\/_rels\/presentation\.xml\.rels|\[Content_Types\]\.xml|ppt\/slides\/.*|ppt\/notesSlides\/.*|ppt\/comments\/.*|ppt\/commentAuthors\.xml|ppt\/notesMasters\/.*|ppt\/theme\/.*|ppt\/authors\.xml|ppt\/slideLayouts\/.*|ppt\/slideMasters\/.*)$/;
+  function snapshot(pkg) { var s = { docs: {}, tv: pkg.themeVer || 0 }; Object.keys(pkg.text).forEach(function (p) { if (HIST_RE.test(p) && !pkg.docs[p]) s.docs[p] = pkg.text[p]; }); Object.keys(pkg.docs).forEach(function (p) {
+      if (!HIST_RE.test(p)) return; var d = pkg.docs[p];
+      // master, tata letak, dan tema jarang berubah, jadi hasil serialisasinya disimpan
+      if (/^ppt\/(slideLayouts|slideMasters|theme)\//.test(p)) { if (d._serV !== (d._ver || 0) || d._ser == null) { d._ser = C.ser(d); d._serV = d._ver || 0; } s.docs[p] = d._ser; }
+      else s.docs[p] = C.ser(d);
+    }); return s; }
   function restore(pkg, s) {
     Object.keys(pkg.docs).concat(Object.keys(pkg.text)).forEach(function (p) { if (HIST_RE.test(p) && !(p in s.docs)) { delete pkg.docs[p]; delete pkg.dirty[p]; pkg.zip.remove(p); delete pkg.text[p]; } });
-    Object.keys(s.docs).forEach(function (p) { pkg.setXml(p, C.parse(s.docs[p])); });
+    Object.keys(s.docs).forEach(function (p) {
+      if (!pkg.docs[p] && pkg.text[p] === s.docs[p]) return; // belum pernah diubah
+      var d0 = pkg.docs[p]; if (d0 && d0._ser != null && d0._serV === (d0._ver || 0) && d0._ser === s.docs[p]) return;
+      pkg.setXml(p, C.parse(s.docs[p]));
+    });
+    pkg.themes = {};
     pkg.themeVer = (pkg.themeVer || 0) + 1;
   }
 

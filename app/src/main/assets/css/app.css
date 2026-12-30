@@ -302,3 +302,7 @@ body.drawing #stageScroll{cursor:crosshair;touch-action:none}
 .sechd .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.sechd .cnt{color:#888}
 .th.seccol{display:none}
 .stagewrap{position:relative}
+
+/* tampilan Slide Master */
+body.mv .tabrow button[data-t=trans],body.mv .tabrow button[data-t=anim],body.mv .tabrow button[data-t=show],body.mv .tabrow button[data-t=review],body.mv .notes{display:none}
+body.mv #thumbs .th .n{visibility:hidden}

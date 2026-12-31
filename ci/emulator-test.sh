@@ -74,7 +74,7 @@ sambung_devtools() {
     if [ -n "$pid" ]; then
       adb forward --remove-all >/dev/null 2>&1
       adb forward tcp:9222 localabstract:webview_devtools_remote_$pid >/dev/null
-      if curl -s http://127.0.0.1:9222/json | grep -q appassets; then return 0; fi
+      if curl -s -m 5 http://127.0.0.1:9222/json | grep -q appassets; then return 0; fi
     fi
     sleep 1
   done
@@ -94,7 +94,13 @@ adb logcat -c
 adb shell am start -n $PKG/.MainActivity
 sleep 8
 anr
-if sambung_devtools; then lulus "WebView dapat diperiksa"; else gagal "WebView dapat diperiksa"; fi
+TERSAMBUNG=0
+for putaran in 1 2 3; do
+  if sambung_devtools; then TERSAMBUNG=1; break; fi
+  layar "00_coba_$putaran"; adb shell am force-stop $PKG; sleep 3; anr
+  adb shell am start -n $PKG/.MainActivity; sleep 10
+done
+if [ $TERSAMBUNG = 1 ]; then lulus "WebView dapat diperiksa"; else gagal "WebView dapat diperiksa"; adb logcat -d > "$OUT/logcat.txt" 2>/dev/null; catat "EMULATOR MACET"; exit 9; fi
 tunggu_js "document.readyState === 'complete'" 25 >/dev/null
 periksa "halaman termuat" "document.readyState" "complete"
 periksa "jembatan Android ada" "typeof Android === 'object' && typeof Android.saveFile === 'function'" "true"

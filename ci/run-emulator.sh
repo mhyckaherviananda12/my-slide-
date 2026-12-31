@@ -47,6 +47,15 @@ EMU_PID=$!
   adb shell input keyevent 82
 } >> "$LOG" 2>&1
 
-bash ci/emulator-test.sh > test-out/run.log 2>&1
+for coba in 1 2; do
+  timeout 1080 bash ci/emulator-test.sh > test-out/run.log 2>&1
+  KODE=$?
+  grep -q "^RINGKASAN" test-out/hasil.txt 2>/dev/null && break
+  echo "percobaan $coba berhenti dengan kode $KODE, emulator dinyalakan ulang" >> "$LOG"
+  [ $coba = 2 ] && break
+  adb reboot; sleep 20; timeout 200 adb wait-for-device
+  for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 5; done
+  sleep 45; adb shell input keyevent 82
+done
 kill $EMU_PID 2>/dev/null
 exit 0

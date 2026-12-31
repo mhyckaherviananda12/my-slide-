@@ -59,10 +59,11 @@ sleep 1
 js "window.__ho=''; App.pagesPdf({layout:'h3',idx:[0,1],paper:'a4'}).then(function(b){window.__ho=String.fromCharCode(b[0],b[1],b[2],b[3])+':'+b.length}).catch(function(e){window.__ho='ERR '+e.message}); 'ok'" >/dev/null
 tunggu_js "window.__ho!==''" 40
 periksa "PDF handout tiga slide per halaman" "window.__ho" "^%PDF:[0-9]{4,}"
-js "window.__vd=''; App.exportVideo({h:360,sec:1}).then(function(r){var v=document.createElement('video');v.muted=true;v.onloadedmetadata=function(){window.__vd='ok '+r.codec+' '+v.videoWidth+'x'+v.videoHeight+' '+v.duration.toFixed(1)};v.onerror=function(){window.__vd='ERR tidak bisa diputar'};v.src=URL.createObjectURL(new Blob([r.bytes],{type:'video/mp4'}))}).catch(function(e){window.__vd='ERR '+e.message}); 'ok'" >/dev/null
+js "window.__vd=''; App.exportVideo({h:360,sec:1}).then(function(r){var v=document.createElement('video');v.muted=true;v.onloadedmetadata=function(){window.__vd='ok '+r.codec+' '+v.videoWidth+'x'+v.videoHeight+' '+v.duration.toFixed(1)};v.onerror=function(){window.__vd='ERR tidak bisa diputar'};window.__v=v;v.src=URL.createObjectURL(new Blob([r.bytes],{type:r.mime}))}).catch(function(e){window.__vd='ERR '+e.message}); 'ok'" >/dev/null
 tunggu_js "window.__vd!==''" 90
-periksa "export video MP4 di Android dan bisa diputar" "window.__vd" "^ok "
+periksa "export video di Android dan bisa diputar" "window.__vd" "^ok "
 # papan ketik tidak boleh menutupi catatan
+js "UI.busy(false); App.select([]); 'ok'" >/dev/null
 adb shell settings put secure show_ime_with_hard_keyboard 1 >/dev/null 2>&1
 T0=$(js "innerHeight")
 POS=$(js "(function(){if(!App.S.notesOn)document.getElementById('stNotes').click();var r=document.getElementById('notesText').getBoundingClientRect(),d=devicePixelRatio;return Math.round((r.left+60)*d)+' '+Math.round((r.top+r.height/2)*d)})()")

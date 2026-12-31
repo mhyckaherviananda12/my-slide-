@@ -15,6 +15,8 @@
   };
   var READY = [['Quadratic formula', 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}'], ['Pythagoras', 'a^2 + b^2 = c^2'], ['Circle area', 'A = \\pi r^2'], ['Newton second law', '\\sum \\vec{F} = m\\vec{a}'], ['Ohm law', 'V = I R'], ['PID controller', 'u(t) = K_p e(t) + K_i \\int_0^t e(\\tau)\\,d\\tau + K_d \\frac{de(t)}{dt}'], ['Transfer function', 'G(s) = \\frac{\\omega_n^2}{s^2 + 2\\zeta\\omega_n s + \\omega_n^2}'], ['Fourier series', 'f(x) = a_0 + \\sum_{n=1}^{\\infty}\\left(a_n\\cos\\frac{n\\pi x}{L} + b_n\\sin\\frac{n\\pi x}{L}\\right)'], ['Taylor series', 'e^x = 1 + \\frac{x}{1!} + \\frac{x^2}{2!} + \\cdots'], ['Mean', '\\bar{x} = \\frac{1}{n}\\sum_{i=1}^{n} x_i'], ['Standard deviation', 's = \\sqrt{\\frac{\\sum_{i=1}^{n}(x_i-\\bar{x})^2}{n-1}}'], ['Rotation matrix', 'R = \\begin{bmatrix}\\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta\\end{bmatrix}'], ['Euler identity', 'e^{i\\pi} + 1 = 0'], ['Normal distribution', 'f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}']];
   App.EQREADY = READY;
+  // huruf rumus dimuat lebih awal supaya ukuran kotak rumus tepat
+  try { document.fonts.load("20px 'STIX Two Math'", 'x√∑'); } catch (e) { }
   function setSz(el, sz) { Array.prototype.forEach.call(el.getElementsByTagNameNS(NS.a, 'rPr'), function (r) { r.setAttribute('sz', Math.round(sz * 100)); }); return el; }
   function measure(src, sz) { var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:-9999px;top:0;white-space:nowrap;font-size:' + (sz * 4 / 3) + 'px'; d.innerHTML = '<span class="mth blk" style="display:inline-block">' + M.preview(src) + '</span>'; document.body.appendChild(d); var r = d.firstChild.getBoundingClientRect(), o = { w: r.width, h: r.height }; d.remove(); return o; }
   App.insertEquation = function (src, sz) {
@@ -151,10 +153,29 @@
   App.printAll = App.printDialog;
 
   // ================= export video =================
+  // isConfigSupported di Android kadang bilang bisa padahal gagal, jadi tiap calon dicoba dengan tiga bingkai sungguhan
+  function trial(cfg) {
+    return new Promise(function (res) {
+      var got = 0, desc = false, done = false, enc = null, tm = setTimeout(function () { end(false); }, 6000);
+      function end(ok) { if (done) return; done = true; clearTimeout(tm); try { if (enc && enc.state !== 'closed') enc.close(); } catch (e) { } res(ok); }
+      try {
+        enc = new VideoEncoder({ output: function (c, m) { got++; if (m && m.decoderConfig) desc = true; }, error: function () { end(false); } }); enc.configure(cfg);
+        var cv = document.createElement('canvas'); cv.width = cfg.width; cv.height = cfg.height; var cx = cv.getContext('2d');
+        for (var i = 0; i < 3; i++) { cx.fillStyle = i % 2 ? '#fff' : '#36c'; cx.fillRect(0, 0, cv.width, cv.height); var f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / cfg.framerate), duration: Math.round(1e6 / cfg.framerate) }); enc.encode(f, { keyFrame: i === 0 }); f.close(); }
+        enc.flush().then(function () { end(got >= 1 && desc); }, function () { end(false); });
+      } catch (e) { end(false); }
+    });
+  }
   function pickCodec(w, h, fps) {
     if (typeof VideoEncoder === 'undefined' || !g.Mp4Muxer) return Promise.resolve(null);
-    var br = w >= 1900 ? 8e6 : w >= 1200 ? 4e6 : 2e6, list = [['avc1.640028', 'avc'], ['avc1.4d0028', 'avc'], ['avc1.42e028', 'avc'], ['avc1.42001f', 'avc'], ['vp09.00.40.08', 'vp9'], ['vp09.00.10.08', 'vp9']], i = 0;
-    return (function next() { if (i >= list.length) return Promise.resolve(null); var c = list[i++], cfg = { codec: c[0], width: w, height: h, bitrate: br, framerate: fps }; if (c[1] === 'avc') cfg.avc = { format: 'avc' }; return VideoEncoder.isConfigSupported(cfg).then(function (r) { return r && r.supported ? { cfg: cfg, mux: c[1] } : next(); }, next); })();
+    var br = w >= 1900 ? 8e6 : w >= 1200 ? 4e6 : 2e6, w16 = Math.round(w / 16) * 16, h16 = Math.round(h / 16) * 16, list = [], i = 0;
+    // banyak encoder Android hanya menerima ukuran kelipatan 16
+    ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42001f'].forEach(function (c) { list.push([c, 'avc', w, h]); if (w16 !== w || h16 !== h) list.push([c, 'avc', w16, h16]); });
+    list.push(['avc1.42e028', 'avc', w16, h16, 'prefer-software'], ['vp09.00.40.08', 'vp9', w, h], ['vp09.00.40.08', 'vp9', w, h, 'prefer-software'], ['av01.0.08M.08', 'av1', w, h]);
+    return (function next() {
+      if (i >= list.length) return Promise.resolve(null); var c = list[i++], cfg = { codec: c[0], width: c[2], height: c[3], bitrate: br, framerate: fps }; if (c[1] === 'avc') cfg.avc = { format: 'avc' }; if (c[4]) cfg.hardwareAcceleration = c[4];
+      return Promise.resolve().then(function () { return VideoEncoder.isConfigSupported(cfg); }).then(function (r) { return r && r.supported ? trial(cfg) : false; }).then(function (ok) { return ok ? { cfg: cfg, mux: c[1] } : next(); }, next);
+    })();
   }
   function ease(p) { return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
   // transisi pada kanvas. jenis yang rumit memakai pudar
@@ -182,15 +203,23 @@
     o = o || {}; var sz = X.slideSize(S.pkg), H = o.h || 720, W = Math.round(H * sz.cx / sz.cy / 2) * 2, fps = o.fps || 24, plan = App.videoPlan(o), stop = { v: false }; App.__vidStop = stop; H = Math.round(H / 2) * 2;
     if (W * H > 1920 * 1088) { var kk = Math.sqrt(1920 * 1080 / (W * H)); W = Math.floor(W * kk / 2) * 2; H = Math.floor(H * kk / 2) * 2; }
     if (!plan.length) return Promise.reject(new Error('There are no visible slides'));
-    return pickCodec(W, H, fps).then(function (pc) {
-      if (!pc) throw new Error('This device cannot encode video');
-      var mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: pc.mux, width: W, height: H, frameRate: fps }, fastStart: 'in-memory' }), bad = null, fr = 0;
-      var enc = new VideoEncoder({ output: function (c, m) { mux.addVideoChunk(c, m); }, error: function (e) { bad = e; } }); enc.configure(pc.cfg);
-      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d', { alpha: false }), last = null;
-      function frame() { if (bad) throw bad; if (stop.v) throw new Error('Cancelled'); var f = new VideoFrame(cv, { timestamp: Math.round(fr * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: fr % (fps * 2) === 0 }); f.close(); fr++; }
+    return (o.recorder ? Promise.resolve(null) : pickCodec(W, H, fps)).then(function (pc) {
+      if (pc) { W = pc.cfg.width; H = pc.cfg.height; }
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var cx = cv.getContext('2d', { alpha: false }), last = null, bad = null, fr = 0, enc = null, mux = null, rec = null, parts = [], mt = null, t0 = 0;
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+      if (pc) { mux = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: pc.mux, width: W, height: H, frameRate: fps }, fastStart: 'in-memory' }); enc = new VideoEncoder({ output: function (c, m) { mux.addVideoChunk(c, m); }, error: function (e) { bad = e; } }); enc.configure(pc.cfg); }
+      else { // cadangan terakhir, merekam kanvas dengan kecepatan nyata menjadi WebM
+        if (typeof MediaRecorder === 'undefined' || !cv.captureStream) throw new Error('This device cannot create videos');
+        mt = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0]; if (!mt) throw new Error('This device cannot create videos');
+        rec = new MediaRecorder(cv.captureStream(fps), { mimeType: mt, videoBitsPerSecond: 4e6 }); rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); }; rec.onerror = function (e) { bad = e.error || new Error('Recording failed'); }; rec.start(500); rec.pause();
+      }
+      function chk() { if (bad) throw bad; if (stop.v) throw new Error('Cancelled'); }
+      function live(sec, draw) { return new Promise(function (res, rej) { rec.resume(); var s0 = performance.now(); (function st() { try { chk(); var p = Math.min(1, (performance.now() - s0) / (sec * 1000)); draw(p); if (p >= 1) { rec.pause(); t0 += sec; res(); } else setTimeout(st, 1000 / fps); } catch (e) { rej(e); } })(); }); }
+      function frame() { chk(); var f = new VideoFrame(cv, { timestamp: Math.round(fr * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: fr % (fps * 2) === 0 }); f.close(); fr++; }
       function breathe() { return new Promise(function (r) { (function w() { if (bad || enc.encodeQueueSize < 12) setTimeout(r, 0); else setTimeout(w, 8); })(); }); }
-      function hold(sec) { var n = Math.max(1, Math.round(sec * fps)), k = 0; cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.drawImage(last, 0, 0, W, H); return (function go() { for (var q = 0; q < 12 && k < n; q++, k++) frame(); return k < n ? breathe().then(go) : breathe(); })(); }
-      function blend(a, b, id, dir, sec) { var n = Math.max(2, Math.round(sec * fps)), k = 0; return (function go() { for (var q = 0; q < 6 && k < n; q++) { k++; mixFrame(cx, W, H, a, b, id, dir, k / n); frame(); } return k < n ? breathe().then(go) : breathe(); })(); }
+      function plainDraw() { cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1; cx.drawImage(last, 0, 0, W, H); }
+      function hold(sec) { if (rec) return live(sec, plainDraw); var n = Math.max(1, Math.round(sec * fps)), k = 0; plainDraw(); return (function go() { for (var q = 0; q < 12 && k < n; q++, k++) frame(); return k < n ? breathe().then(go) : breathe(); })(); }
+      function blend(a, b, id, dir, sec) { if (rec) return live(sec, function (p) { mixFrame(cx, W, H, a, b, id, dir, p); }); var n = Math.max(2, Math.round(sec * fps)), k = 0; return (function go() { for (var q = 0; q < 6 && k < n; q++) { k++; mixFrame(cx, W, H, a, b, id, dir, k / n); frame(); } return k < n ? breathe().then(go) : breathe(); })(); }
       function shot(sl, k) { return App.slideCanvas(sl.i, W, sl.steps ? function (root) { var fx = g.FX.prepare(root, sl.list); g.FX.applyState(fx, k); } : null).then(function (c) { if (c.width === W && c.height === H) return c; var z = document.createElement('canvas'); z.width = W; z.height = H; z.getContext('2d').drawImage(c, 0, 0, W, H); return z; }); }
       var chain = Promise.resolve();
       plan.forEach(function (sl, q) {
@@ -198,7 +227,8 @@
         if (!sl.steps) chain = chain.then(function () { return hold(sl.hold); });
         else { chain = chain.then(function () { return hold(0.8); }); for (var k = 1; k <= sl.steps; k++) (function (k) { chain = chain.then(function () { return shot(sl, k); }).then(function (c) { var pv = last; last = c; return blend(pv, c, 'fade', '', 0.5); }).then(function () { return hold(Math.max(k === sl.steps ? 1.5 : 0.8, (sl.hold - 0.8) / sl.steps - 0.5)); }); })(k); }
       });
-      return chain.then(function () { return enc.flush(); }).then(function () { if (bad) throw bad; enc.close(); mux.finalize(); return { bytes: new Uint8Array(mux.target.buffer), w: W, h: H, frames: fr, sec: fr / fps, codec: pc.mux }; }, function (e) { try { enc.close(); } catch (x) { } throw e; });
+      if (rec) return chain.then(function () { return new Promise(function (r) { rec.onstop = r; rec.stop(); }); }).then(function () { return new Blob(parts, { type: 'video/webm' }).arrayBuffer(); }).then(function (ab) { if (bad) throw bad; return { bytes: new Uint8Array(ab), w: W, h: H, sec: t0, codec: mt, ext: 'webm', mime: 'video/webm' }; }, function (e) { try { rec.stop(); } catch (x) { } throw e; });
+      return chain.then(function () { return enc.flush(); }).then(function () { if (bad) throw bad; enc.close(); mux.finalize(); return { bytes: new Uint8Array(mux.target.buffer), w: W, h: H, frames: fr, sec: fr / fps, codec: pc.mux, ext: 'mp4', mime: 'video/mp4' }; }).catch(function (e) { try { enc.close(); } catch (x) { } if (o.recorder === undefined && e.message !== 'Cancelled') return App.exportVideo(Object.assign({}, o, { recorder: true }), prog); throw e; });
     });
   };
   App.videoDialog = function () {
@@ -209,7 +239,7 @@
       var bt = U.el('div', 'btns'), c = U.el('button', 'btn', 'Cancel'), o = U.el('button', 'btn pri', 'Create Video'); c.onclick = close;
       o.onclick = function () {
         var op = { h: +$('vdQ').value, sec: Math.max(1, +$('vdS').value || 5), timings: $('vdT').checked, anims: $('vdA').checked }; close(); U.busy(true, 'Creating video…'); Native.keepScreenOn(true);
-        App.exportVideo(op, function (i, n) { U.busy(true, 'Creating video… slide ' + (i + 1) + ' of ' + n); }).then(function (r) { U.busy(false); Native.keepScreenOn(false); return Native.saveFile(S.name + '.mp4', 'video/mp4', r.bytes).then(function (ok) { if (ok) U.toast('Video saved, ' + Math.round(r.sec) + ' seconds'); }); }).catch(function (e) { U.busy(false); Native.keepScreenOn(false); console.error(e); U.toast('Video failed: ' + (e.message || e)); });
+        App.exportVideo(op, function (i, n) { U.busy(true, 'Creating video… slide ' + (i + 1) + ' of ' + n); }).then(function (r) { U.busy(false); Native.keepScreenOn(false); return Native.saveFile(S.name + '.' + r.ext, r.mime, r.bytes).then(function (ok) { if (ok) U.toast('Video saved, ' + Math.round(r.sec) + ' seconds'); }); }).catch(function (e) { U.busy(false); Native.keepScreenOn(false); console.error(e); U.toast('Video failed: ' + (e.message || e)); });
       };
       bt.appendChild(c); bt.appendChild(o); b.appendChild(bt);
     });

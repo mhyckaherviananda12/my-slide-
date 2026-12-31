@@ -115,6 +115,8 @@ module.exports = async (page, catat, out) => {
     const vv = window.__vv = document.createElement('video'); vv.preload = 'metadata'; vv.muted = true; vv.src = 'data:video/mp4;base64,' + btoa(s); const dur = await new Promise((r) => { vv.onloadedmetadata = () => r([vv.duration, vv.videoWidth, vv.videoHeight]); vv.onerror = () => r([0, 0, 0]); setTimeout(() => r([-1, 0, 0]), 8000); }); await new Promise((r) => setTimeout(r, 600));
     return { plan, w: v.w, h: v.h, sec: v.sec, codec: v.codec, dur, b: btoa(s) };
   });
+  const vr = await ev(async () => { const v = await App.exportVideo({ h: 240, sec: 0.5, recorder: true }); return { n: v.bytes.length, ext: v.ext, sig: [...v.bytes.slice(0, 4)].map((x) => x.toString(16)).join('') }; });
+  ok(vr.ext === 'webm' && vr.sig === '1a45dfa3' && vr.n > 1000, 'cadangan rekam WebM berjalan bila encoder MP4 tidak ada ' + JSON.stringify(vr));
   if (vd.b) fs.writeFileSync(path.join(out, 'video.mp4'), Buffer.from(vd.b, 'base64')); delete vd.b;
   ok(vd.none || (vd.w === 640 && Math.abs(vd.dur[0] - vd.sec) < 0.3 && vd.dur[1] === 640), 'export video menghasilkan MP4 yang bisa diputar ' + JSON.stringify(vd));
 

@@ -1,0 +1,36 @@
+Perangkat: sdk_gphone64_x86_64, Android 13
+WebView:   Current WebView package (name, version): (com.google.android.webview, 109.0.5414.123)
+Physical size: 2560x1800
+LULUS  pasang APK
+LULUS  WebView dapat diperiksa
+LULUS  halaman termuat (complete)
+LULUS  jembatan Android ada (true)
+LULUS  tidak ada kesalahan JS saat mulai ([])
+LULUS  beranda tampil dengan enam templat dan tombol buka (7)
+LULUS  penyunting terbuka dengan satu slide (1)
+LULUS  slide kedua berisi tabel dan bentuk (true)
+LULUS  ekspor pptx berjalan di WebView (true)
+LULUS  berkas ekspor terbuka lagi dengan dua slide (2)
+LULUS  video dimuat di WebView Android (true)
+LULUS  video benar benar diputar (true)
+LULUS  mode presentasi tampil (true)
+LULUS  tombol kembali menutup presentasi (true)
+LULUS  bagan dengan Excel tertanam tergambar (true)
+LULUS  pustaka ikon dimuat dan dua ikon disisipkan (2)
+LULUS  diagram SmartArt tersisip (true)
+LULUS  rumus Equation bersusun di WebView (true)
+LULUS  Slide Master terbuka (true)
+LULUS  PDF handout tiga slide per halaman (%PDF:56976)
+LULUS  export video di Android dan bisa diputar (ok avc 640x368 2.0)
+LULUS  papan ketik mengangkat halaman, catatan tetap terlihat (tinggi awal 1200) (true)
+LULUS  halaman penuh lagi setelah papan ketik ditutup (true)
+LULUS  ekspor PDF dari gambar slide berjalan di WebView (%PDF:106304)
+LULUS  slide menjadi gambar PNG di WebView (true)
+LULUS  Save menulis balik ke berkas lewat jembatan Android (true)
+LULUS  Presenter View tampil dengan catatan (Catatan presenter)
+LULUS  alat pena presentasi aktif (true)
+LULUS  Share membuka pemilih aplikasi Android
+LULUS  berkas tersimpan di daftar terbaru (true)
+LULUS  tidak ada kesalahan JS sampai akhir ([])
+LULUS  tidak ada crash
+RINGKASAN lulus=32 gagal=0

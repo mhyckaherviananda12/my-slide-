@@ -98,25 +98,34 @@ public class MainActivity extends Activity {
     private void papanKetik(final android.widget.FrameLayout akar) {
         akar.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
             @Override
-            public void onGlobalLayout() {
-                try {
-                    int tinggi = akar.getRootView().getHeight(), batas = tinggi;
-                    if (android.os.Build.VERSION.SDK_INT >= 30) {
-                        android.view.WindowInsets wi = akar.getRootWindowInsets();
-                        if (wi != null && wi.isVisible(android.view.WindowInsets.Type.ime())) batas = tinggi - wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
-                    } else {
-                        android.graphics.Rect r = new android.graphics.Rect();
-                        akar.getWindowVisibleDisplayFrame(r);
-                        if (tinggi - r.bottom > tinggi * 0.15) batas = r.bottom;
-                    }
-                    int[] xy = new int[2];
-                    akar.getLocationInWindow(xy);
-                    int tutup = Math.max(0, xy[1] + akar.getHeight() - batas);
-                    android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) web.getLayoutParams();
-                    if (lp.bottomMargin != tutup) { lp.bottomMargin = tutup; web.setLayoutParams(lp); }
-                } catch (Throwable t) { }
+            public void onGlobalLayout() { angkat(akar); }
+        });
+        akar.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+            @Override
+            public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets insets) {
+                akar.post(new Runnable() { @Override public void run() { angkat(akar); } });
+                return insets;
             }
         });
+    }
+
+    private void angkat(android.widget.FrameLayout akar) {
+        try {
+            int tinggi = akar.getRootView().getHeight(), batas = tinggi;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsets wi = akar.getRootWindowInsets();
+                if (wi != null && wi.isVisible(android.view.WindowInsets.Type.ime())) batas = tinggi - wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+            } else {
+                android.graphics.Rect r = new android.graphics.Rect();
+                akar.getWindowVisibleDisplayFrame(r);
+                if (tinggi - r.bottom > tinggi * 0.15) batas = r.bottom;
+            }
+            int[] xy = new int[2];
+            akar.getLocationInWindow(xy);
+            int tutup = Math.max(0, xy[1] + akar.getHeight() - batas);
+            android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) web.getLayoutParams();
+            if (lp.bottomMargin != tutup) { lp.bottomMargin = tutup; web.setLayoutParams(lp); }
+        } catch (Throwable t) { }
     }
 
     @Override

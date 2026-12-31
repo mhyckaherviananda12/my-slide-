@@ -72,6 +72,7 @@ sleep 4
 layar 19_papan_ketik
 if adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true"; then
   periksa "papan ketik mengangkat halaman, catatan tetap terlihat (tinggi awal $T0)" "innerHeight<$T0 && document.getElementById('notesText').getBoundingClientRect().bottom<=innerHeight+2" "true"
+  sleep 3; layar 20_papan_ketik_terangkat
   adb shell input keyevent 4; sleep 2
   periksa "halaman penuh lagi setelah papan ketik ditutup" "innerHeight===$T0" "true"
 else catat "CATATAN papan ketik tidak muncul di emulator, uji ini dilewati"; fi

@@ -22,7 +22,7 @@
 
   // ---------- membuka dokumen ----------
   App.openPackage = function (pkg, name, id, fav) {
-    closeEditing(true); if (S.masterView) { S.masterView = false; document.body.classList.remove('mv'); }
+    closeEditing(true); flushNotes(); if (S.masterView) { S.masterView = false; document.body.classList.remove('mv'); }
     // berkas tanpa slide (mis. templat kosong) diberi satu slide supaya bisa disunting
     var addedFirst = false;
     try { if (!E.slidePaths(pkg).length) { var ls0 = E.layouts(pkg); if (ls0.length) { var l0 = ls0.filter(function (l) { return /^Title Slide$/i.test(l.name); })[0] || ls0[0]; E.addSlide(pkg, l0.path, -1); addedFirst = true; } } } catch (e0) { }
@@ -33,7 +33,7 @@
     history.pushState && 0;
   };
   App.closeDoc = function () {
-    closeEditing(); return App.saveNow().then(function () { S.pkg = null; $('editor').hidden = true; $('home').hidden = false; emit('home'); });
+    closeEditing(); flushNotes(); return App.saveNow().then(function () { S.pkg = null; $('editor').hidden = true; $('home').hidden = false; emit('home'); });
   };
 
   // ---------- riwayat ----------
@@ -49,7 +49,7 @@
   function live(fn) { fn(); S.dirty = true; } // perubahan sementara saat seret; riwayat ditutup oleh endLive
   App.beginLive = function () { S.liveBase = S.curSnap; };
   App.endLive = function () { if (S.liveBase) { var snap = E.snapshot(S.pkg); S.undo.push(S.liveBase); S.redo = []; S.curSnap = snap; S.liveBase = null; S.dirty = true; updUndoBtns(); scheduleSave(); } };
-  App.undo = function () { if (!S.pkg || !S.undo.length) return; closeEditing(true); S.redo.push(S.curSnap); var s = S.undo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
+  App.undo = function () { flushNotes(); if (!S.pkg || !S.undo.length) return; closeEditing(true); S.redo.push(S.curSnap); var s = S.undo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
   App.redo = function () { if (!S.pkg || !S.redo.length) return; closeEditing(true); S.undo.push(S.curSnap); var s = S.redo.pop(); E.restore(S.pkg, s); S.curSnap = s; afterHistory(); };
   function afterHistory() { var n = paths().length; if (S.cur >= n) S.cur = n - 1; S.sel = []; App.rebuildThumbs(); App.showSlide(S.cur, true); updUndoBtns(); S.dirty = true; scheduleSave(); }
 
@@ -57,7 +57,7 @@
   var saveTimer = null;
   function scheduleSave() { clearTimeout(saveTimer); if ($('autoSave').checked) saveTimer = setTimeout(App.saveNow, 1500); }
   App.saveNow = function () {
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); flushNotes(); clearTimeout(saveTimer);
     if (!S.pkg || !S.dirty || !$('autoSave').checked) return Promise.resolve();
     if (S.editing) commitEdit();
     return E.exportBytes(S.pkg).then(function (bytes) { S.dirty = false; return U.Store.put({ id: S.id, name: S.name, bytes: bytes, mod: Date.now(), fav: S.fav, size: bytes.length, uri: S.uri || null }); }).catch(function (e) { console.error('simpan', e); });
@@ -100,7 +100,7 @@
   function renderSoon() { cancelAnimationFrame(rq); rq = requestAnimationFrame(renderNow); }
   App.showSlide = function (i, force) {
     var n = paths().length; if (!n) { S.cur = 0; S.sel = []; $('stSlide').textContent = 'No slides'; return; } if (i < 0) i = 0; if (i >= n) i = n - 1;
-    if (S.editing) commitEdit();
+    if (S.editing) commitEdit(); flushNotes();
     var ch = i !== S.cur || force; S.cur = i; if (ch) S.sel = [];
     renderNow(); markThumb(); updStatus(); loadNotes(); emit('slide');
   };
@@ -168,11 +168,18 @@
   // ---------- catatan ----------
   var noteTimer = 0;
   function loadNotes() { var t = $('notesText'); if (S.masterView) { t.value = ''; t.__path = null; t.disabled = true; return; } t.disabled = false; t.value = E.getNotes(S.pkg, curPath()); t.__path = curPath(); }
+  // catatan yang baru diketik ditulis sebelum pindah slide, menyimpan, atau menutup
+  var notePend = null;
+  function flushNotes() {
+    clearTimeout(noteTimer); var n = notePend; notePend = null; if (!n || n.pkg !== S.pkg || !S.pkg) return;
+    if (E.getNotes(S.pkg, n.path) !== n.text) App.mutate(function () { E.setNotes(S.pkg, n.path, n.text); }, { keepEdit: true });
+  }
+  App.flushNotes = flushNotes;
   $('notesText').addEventListener('input', function () {
-    var t = this, path = t.__path; clearTimeout(noteTimer); if (!path || S.masterView) return;
-    noteTimer = setTimeout(function () { if (E.getNotes(S.pkg, path) !== t.value) App.mutate(function () { E.setNotes(S.pkg, path, t.value); }, { keepEdit: true }); }, 700);
+    var path = this.__path; clearTimeout(noteTimer); if (!path || S.masterView || !S.pkg) return;
+    notePend = { path: path, text: this.value, pkg: S.pkg }; noteTimer = setTimeout(flushNotes, 700);
   });
-  $('notesText').addEventListener('blur', function () { clearTimeout(noteTimer); var t = this; if (t.__path && E.getNotes(S.pkg, t.__path) !== t.value) App.mutate(function () { E.setNotes(S.pkg, t.__path, t.value); }, { keepEdit: true }); });
+  $('notesText').addEventListener('blur', flushNotes);
   (function () { var rz = $('nresize'), y0 = 0, h0 = 0; rz.addEventListener('pointerdown', function (e) { y0 = e.clientY; h0 = $('notesPane').offsetHeight; rz.setPointerCapture(e.pointerId); }); rz.addEventListener('pointermove', function (e) { if (!rz.hasPointerCapture(e.pointerId)) return; var h = Math.max(40, Math.min(300, h0 + (y0 - e.clientY))); $('notesPane').style.height = h + 'px'; if (S.fit) App.fitStage(); }); })();
 
   // ---------- seleksi ----------

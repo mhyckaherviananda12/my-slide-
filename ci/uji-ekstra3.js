@@ -136,5 +136,13 @@ module.exports = async (page, catat, out) => {
   ok(cm.old === 0 && cm.ct && cm.anchor && cm.authors === 2, 'komentar lama diubah menjadi komentar modern dan terikat ke slide ' + JSON.stringify(cm));
   ok(cm.n === 2 && cm.rep === 1 && cm.res && cm.badge === 2 && cm.items === 2 && cm.left === 0 && cm.back === 2, 'komentar modern bisa dibalas, diselesaikan, dihapus, dan diurungkan');
   await simpan('komentar.pptx');
-  await ev(() => App.closeDoc()); await sleep(300);
+  // ---------- catatan tidak boleh hilang atau pindah slide ----------
+  await dek(); await sleep(300);
+  const ct = await ev(async () => {
+    const t = document.getElementById('notesText'), ketik = (x) => { t.value = x; t.dispatchEvent(new Event('input')); };
+    App.showSlide(0, true); ketik('Catatan A'); App.showSlide(1); ketik('Catatan B'); App.showSlide(2); await new Promise((r) => setTimeout(r, 900));
+    const l = App.paths().map((p) => OXE.getNotes(App.S.pkg, p)); ketik('Catatan C'); const pkg = App.S.pkg, last = App.paths()[2]; await App.closeDoc(); await new Promise((r) => setTimeout(r, 900));
+    return l.concat(OXE.getNotes(pkg, last)).join('|');
+  });
+  ok(ct === 'Catatan A|Catatan B||Catatan C', 'catatan tersimpan di slide yang benar walau langsung pindah slide atau menutup (' + ct + ')');
 };

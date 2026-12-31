@@ -561,9 +561,8 @@
     var next = Math.max.apply(null, used.concat([2147483647])) + 1;
     Object.keys(cache).forEach(function (k) {
       var np = cache[k]; if (!/\/slideMasters\/[^/]+\.xml$/.test(np)) return;
-      var md = dst.xml(np); kids(pth(md.documentElement, 'sldLayoutIdLst'), 'sldLayoutId').forEach(function (l) { l.setAttribute('id', String(next + 1)); next++; }); dst.touch(md);
+      var md = dst.xml(np); kids(pth(md.documentElement, 'sldLayoutIdLst'), 'sldLayoutId').forEach(function (l) { l.setAttribute('id', String(next++)); }); dst.touch(md);
       var rid = dst.addRel('ppt/presentation.xml', 'slideMaster', np), m = C.mk(pr, 'p:sldMasterId', { id: next++ }); m.setAttributeNS(NS.r, 'r:id', rid); lst.appendChild(m);
-      next++;
     });
     dst.touch(pr);
   }

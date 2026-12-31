@@ -49,6 +49,8 @@ module.exports = async (page, catat, out) => {
     return { before, after, ids, n: App.paths().length, size: u.length, ok: !!z.file('ppt/presentation.xml') };
   }, b64('charts2.pptx'));
   ok(ks.after > ks.before && ks.ids >= 2, 'Keep source formatting menyalin master dan tata letak sumber (' + ks.before + ' ke ' + ks.after + ')');
+  const idu = await ev(() => { const ids = [], pr = App.S.pkg.xml('ppt/presentation.xml'); for (const m of pr.getElementsByTagNameNS('*', 'sldMasterId')) { ids.push(m.getAttribute('id')); const r = App.S.pkg.relBy('ppt/presentation.xml', m.getAttributeNS(OXC.NSMAP.r, 'id')); for (const l of App.S.pkg.xml(r.target).getElementsByTagNameNS('*', 'sldLayoutId')) ids.push(l.getAttribute('id')); } return [ids.length, new Set(ids).size]; });
+  ok(idu[0] === idu[1], 'ID master dan tata letak tetap unik setelah Reuse Slides (' + idu.join(' dari ') + ')');
   fs.writeFileSync(path.join(out, 'reuse.pptx'), Buffer.from(await ev(async () => { const u = await App.S.pkg.toBytes(); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }), 'base64'));
 
   // ---------- Photo Album ----------

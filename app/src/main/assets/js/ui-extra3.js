@@ -38,7 +38,7 @@
       var tabs = U.el('div', 'eqtabs'), box = U.el('div', 'eqpal');
       function showPal(n) {
         Array.prototype.forEach.call(tabs.children, function (x) { x.classList.toggle('on', x.textContent === n); }); box.innerHTML = ''; box.classList.toggle('wide', n === 'Ready made');
-        (n === 'Ready made' ? READY : PAL[n]).forEach(function (r) { var q = U.el('button'); if (n === 'Ready made') { q.textContent = r[0]; q.style.fontSize = '13px'; q.onclick = function () { ta.value = r[1]; upd(); }; } else { try { q.innerHTML = M.preview(r[0]); } catch (e) { q.textContent = r[0]; } q.title = r[0]; q.onclick = function () { ins(r[1]); }; } box.appendChild(q); });
+        (n === 'Ready made' ? READY : PAL[n]).forEach(function (r) { var q = U.el('button'); if (n === 'Ready made') { q.textContent = r[0]; q.style.fontSize = '13px'; q.onclick = function () { ta.value = r[1]; upd(); }; } else { try { q.innerHTML = M.preview(r[0]); } catch (e) { q.textContent = r[0]; } q.title = r[0]; if (/begin|binom/.test(r[0])) q.className = 'big'; q.onclick = function () { ins(r[1]); }; } box.appendChild(q); });
       }
       Object.keys(PAL).concat(['Ready made']).forEach(function (n) { var q = U.el('button', '', n); q.onclick = function () { showPal(n); }; tabs.appendChild(q); });
       b.appendChild(tabs); b.appendChild(box); showPal('Structures');

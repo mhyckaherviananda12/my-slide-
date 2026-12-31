@@ -93,6 +93,32 @@ public class MainActivity extends Activity {
         } catch (Throwable t) { }
     }
 
+    // Dalam layar penuh Android tidak mengecilkan jendela saat papan ketik muncul,
+    // jadi halaman diangkat sendiri setinggi papan ketik supaya teks yang diketik tidak tertutup.
+    private void papanKetik(final android.widget.FrameLayout akar) {
+        akar.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                try {
+                    int tinggi = akar.getRootView().getHeight(), batas = tinggi;
+                    if (android.os.Build.VERSION.SDK_INT >= 30) {
+                        android.view.WindowInsets wi = akar.getRootWindowInsets();
+                        if (wi != null && wi.isVisible(android.view.WindowInsets.Type.ime())) batas = tinggi - wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+                    } else {
+                        android.graphics.Rect r = new android.graphics.Rect();
+                        akar.getWindowVisibleDisplayFrame(r);
+                        if (tinggi - r.bottom > tinggi * 0.15) batas = r.bottom;
+                    }
+                    int[] xy = new int[2];
+                    akar.getLocationInWindow(xy);
+                    int tutup = Math.max(0, xy[1] + akar.getHeight() - batas);
+                    android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) web.getLayoutParams();
+                    if (lp.bottomMargin != tutup) { lp.bottomMargin = tutup; web.setLayoutParams(lp); }
+                } catch (Throwable t) { }
+            }
+        });
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -110,7 +136,11 @@ public class MainActivity extends Activity {
         }
         web = new WebView(this);
         web.setBackgroundColor(0xFF1C1C1C);
-        setContentView(web);
+        final android.widget.FrameLayout akar = new android.widget.FrameLayout(this);
+        akar.setBackgroundColor(0xFF1C1C1C);
+        akar.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        setContentView(akar);
+        papanKetik(akar);
         penuhLayar();
 
         WebSettings s = web.getSettings();

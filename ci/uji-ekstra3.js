@@ -112,7 +112,7 @@ module.exports = async (page, catat, out) => {
     const plan = App.videoPlan({ sec: 1 }).map((p) => [p.hold, p.trans && p.trans.id, p.steps]);
     if (typeof VideoEncoder === 'undefined') return { plan, none: true };
     const v = await App.exportVideo({ h: 360, sec: 1 }); let s = ''; for (let i = 0; i < v.bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, v.bytes.subarray(i, i + 0x8000));
-    const vv = document.createElement('video'); vv.muted = true; vv.src = URL.createObjectURL(new Blob([v.bytes], { type: 'video/mp4' })); const dur = await new Promise((r) => { vv.onloadedmetadata = () => r([vv.duration, vv.videoWidth, vv.videoHeight]); vv.onerror = () => r([0, 0, 0]); setTimeout(() => r([-1, 0, 0]), 8000); });
+    const vv = window.__vv = document.createElement('video'); vv.preload = 'metadata'; vv.muted = true; vv.src = 'data:video/mp4;base64,' + btoa(s); const dur = await new Promise((r) => { vv.onloadedmetadata = () => r([vv.duration, vv.videoWidth, vv.videoHeight]); vv.onerror = () => r([0, 0, 0]); setTimeout(() => r([-1, 0, 0]), 8000); }); await new Promise((r) => setTimeout(r, 600));
     return { plan, w: v.w, h: v.h, sec: v.sec, codec: v.codec, dur, b: btoa(s) };
   });
   if (vd.b) fs.writeFileSync(path.join(out, 'video.mp4'), Buffer.from(vd.b, 'base64')); delete vd.b;
